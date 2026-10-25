@@ -1,3 +1,3 @@
-- [ ] Enregistrer automatiquement les notes sans perdre les modifications.
-- [ ] Afficher les bulletins calculés et exporter les périodes depuis les notes enregistrées.
-- [ ] Tester la conservation des notes et les calculs trimestriels/annuels.
+- [x] Enregistrer automatiquement les notes sans perdre les modifications.
+- [x] Afficher les bulletins calculés et exporter les périodes depuis les notes enregistrées.
+- [x] Tester la conservation des notes et les calculs trimestriels/annuels.
