@@ -12,7 +12,7 @@ import { PERIODS, computeResults, type Period } from "@/lib/sequences";
 import { generateSequenceBulletins } from "@/lib/pdf-sequence-bulletin";
 
 export const Route = createFileRoute("/_authenticated/app/bulletins/generate")({
-  head: () => ({ meta: [{ title: "Générer les bulletins — CampusManager" }] }),
+  head: () => ({ meta: [{ title: "Générer les bulletins — CampusManager" }, { name: "description", content: "Téléchargez les bulletins trimestriels et annuels calculés depuis les notes enregistrées." }, { property: "og:title", content: "Générer les bulletins — CampusManager" }, { property: "og:description", content: "Bulletins de classe calculés à partir des séquences conservées." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: GenerateBulletins,
 });
 
@@ -25,8 +25,9 @@ function GenerateBulletins() {
   const { data: classes } = useQuery({ queryKey: ["classes"], queryFn: async () => (await supabase.from("classes").select("*").order("name")).data ?? [] });
   const klass: any = classes?.find((c: any) => c.id === classId);
   const { data: profile } = useQuery({ queryKey: ["profile"], queryFn: async () => {
-    const uid = (await supabase.auth.getUser()).data.user!.id;
-    return (await supabase.from("profiles").select("*").eq("id", uid).maybeSingle()).data;
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error("Session expirée");
+    return (await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle()).data;
   } });
   const { data } = useQuery({
     queryKey: ["generate", classId, klass?.school_year],
@@ -37,6 +38,9 @@ function GenerateBulletins() {
         supabase.from("subjects").select("*").eq("class_id", classId).order("created_at"),
         db.from("sequence_grades").select("student_id, subject_id, sequence, score").eq("class_id", classId).eq("school_year", klass.school_year),
       ]);
+      if (st.error) throw st.error;
+      if (su.error) throw su.error;
+      if (gr.error) throw gr.error;
       return { students: st.data ?? [], subjects: su.data ?? [], grades: gr.data ?? [] };
     },
   });
