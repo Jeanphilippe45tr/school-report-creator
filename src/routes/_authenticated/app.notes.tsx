@@ -28,6 +28,7 @@ function NotesEntry() {
   const [seqA, seqB] = termSeqs(Number(term) as 1 | 2 | 3);
   const [values, setValues] = useState<Record<string, string>>({});
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("saved");
+  const [switching, setSwitching] = useState(false);
   const [reportPeriod, setReportPeriod] = useState<Period>("T1");
   const edits = useRef<Record<string, string>>({});
   const autosave = useMemo(() => new GradeAutosave(async (rows) => {
@@ -78,6 +79,7 @@ function NotesEntry() {
   }
 
   async function changeSelection(change: () => void) {
+    setSwitching(true);
     try {
       await autosave.flush();
       await qc.invalidateQueries({ queryKey: ["seqgrades"] });
@@ -85,6 +87,7 @@ function NotesEntry() {
       setValues({});
       change();
     } catch { toast.error("Enregistrez les notes en attente avant de changer de sélection."); }
+    finally { setSwitching(false); }
   }
 
   function editGrade(studentId: string, sequence: number, value: string) {
@@ -146,21 +149,21 @@ function NotesEntry() {
       <section className="rounded-xl border border-border bg-card p-5 mb-6 grid sm:grid-cols-3 gap-4">
         <div>
           <Label>Classe</Label>
-          <Select value={classId} onValueChange={(v) => { void changeSelection(() => { setClassId(v); setSubjectId(""); }); }}>
+          <Select value={classId} disabled={switching} onValueChange={(v) => { void changeSelection(() => { setClassId(v); setSubjectId(""); }); }}>
             <SelectTrigger><SelectValue placeholder="Sélectionner" /></SelectTrigger>
             <SelectContent>{classes?.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.name} ({c.school_year})</SelectItem>)}</SelectContent>
           </Select>
         </div>
         <div>
           <Label>Matière</Label>
-          <Select value={subjectId} onValueChange={(v) => { void changeSelection(() => setSubjectId(v)); }} disabled={!classId}>
+          <Select value={subjectId} onValueChange={(v) => { void changeSelection(() => setSubjectId(v)); }} disabled={!classId || switching}>
             <SelectTrigger><SelectValue placeholder="Sélectionner" /></SelectTrigger>
             <SelectContent>{subjects?.map((s: any) => <SelectItem key={s.id} value={s.id}>{s.name} (coef {s.coefficient})</SelectItem>)}</SelectContent>
           </Select>
         </div>
         <div>
           <Label>Trimestre</Label>
-          <Select value={term} onValueChange={(v) => { void changeSelection(() => { setTerm(v); setReportPeriod(`T${v}` as Period); }); }}>
+          <Select value={term} disabled={switching} onValueChange={(v) => { void changeSelection(() => { setTerm(v); setReportPeriod(`T${v}` as Period); }); }}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>{[1, 2, 3].map((t) => <SelectItem key={t} value={String(t)}>{t === 1 ? "1er" : `${t}e`} Trimestre (séquences {t * 2 - 1} et {t * 2})</SelectItem>)}</SelectContent>
           </Select>
@@ -171,7 +174,7 @@ function NotesEntry() {
         <p className="text-sm text-muted-foreground">Choisissez une classe, une matière et un trimestre pour afficher la liste des élèves.</p>
       ) : gradesError ? (
         <p role="alert" className="text-destructive">Impossible de charger les notes enregistrées.</p>
-      ) : loadingGrades ? (
+      ) : loadingGrades || switching ? (
         <p className="text-muted-foreground">Chargement des notes…</p>
       ) : !students?.length ? (
         <p className="text-sm text-muted-foreground">Aucun élève dans cette classe.</p>
