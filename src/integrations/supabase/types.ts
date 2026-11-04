@@ -262,6 +262,95 @@ export type Database = {
           },
         ]
       }
+      paper_contributions: {
+        Row: {
+          amount: number
+          class_id: string
+          created_at: string
+          id: string
+          kind: string
+          owner_id: string
+          reams: number
+          received_on: string
+          student_id: string
+          unit_price: number
+        }
+        Insert: {
+          amount?: number
+          class_id: string
+          created_at?: string
+          id?: string
+          kind: string
+          owner_id: string
+          reams?: number
+          received_on?: string
+          student_id: string
+          unit_price: number
+        }
+        Update: {
+          amount?: number
+          class_id?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          owner_id?: string
+          reams?: number
+          received_on?: string
+          student_id?: string
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "paper_contributions_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paper_contributions_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      paper_requirements: {
+        Row: {
+          class_id: string
+          created_at: string
+          id: string
+          owner_id: string
+          required_reams: number
+          unit_price: number
+        }
+        Insert: {
+          class_id: string
+          created_at?: string
+          id?: string
+          owner_id: string
+          required_reams: number
+          unit_price: number
+        }
+        Update: {
+          class_id?: string
+          created_at?: string
+          id?: string
+          owner_id?: string
+          required_reams?: number
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "paper_requirements_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: true
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payments: {
         Row: {
           amount: number
