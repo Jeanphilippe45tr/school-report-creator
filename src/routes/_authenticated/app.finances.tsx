@@ -11,9 +11,11 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { db, fcfa, uid, useStudents, fullName } from "@/lib/school-data";
+import { PaperFinances } from "@/components/paper-finances";
+import { tuitionBalances } from "@/lib/finance-calculations";
 
 export const Route = createFileRoute("/_authenticated/app/finances")({
-  head: () => ({ meta: [{ title: "Finances — CampusManager" }] }),
+  head: () => ({ meta: [{ title: "Finances — CampusManager" }, { name: "description", content: "Scolarité, impayés de l’établissement et contributions en rames de papier ou FCFA." }, { property: "og:title", content: "Finances scolaires — CampusManager" }, { property: "og:description", content: "Suivez les restes à payer par élève et classe ainsi que les contributions papier." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Finances,
 });
 
@@ -22,6 +24,7 @@ const DEFAULT_FEES = ["Inscription", "1re tranche", "2e tranche", "3e tranche"];
 function Finances() {
   const qc = useQueryClient();
   const [classId, setClassId] = useState("");
+  const [year, setYear] = useState("all");
   const { data: students } = useStudents(classId);
   const { data: fees } = useQuery({
     queryKey: ["fees", classId], enabled: !!classId,
@@ -34,12 +37,21 @@ function Finances() {
   const { data: summary } = useQuery({
     queryKey: ["finance-summary"],
     queryFn: async () => {
-      const [p, e] = await Promise.all([db.from("payments").select("amount"), db.from("expenses").select("amount")]);
+      const [p, e, paper] = await Promise.all([db.from("payments").select("amount"), db.from("expenses").select("amount"), db.from("paper_contributions").select("amount, reams")]);
+      if (p.error) throw p.error;
+      if (e.error) throw e.error;
+      if (paper.error) throw paper.error;
       const sum = (r: any) => (r.data ?? []).reduce((s: number, x: any) => s + Number(x.amount), 0);
-      return { income: sum(p), expenses: sum(e) };
+      return { income: sum(p) + sum(paper), paperIncome: sum(paper), paperReams: (paper.data ?? []).reduce((s: number, r: any) => s + Number(r.reams), 0), expenses: sum(e) };
     },
   });
-  const refresh = () => qc.invalidateQueries({ predicate: (q) => ["fees", "payments", "finance-summary", "expenses"].includes(q.queryKey[0] as string) });
+  const refresh = () => qc.invalidateQueries({ predicate: (q) => ["fees", "payments", "finance-summary", "expenses", "paper", "tuition-school"].includes(q.queryKey[0] as string) });
+  const { data: school, isError: schoolError, isPending: schoolLoading } = useQuery({ queryKey: ["tuition-school"], queryFn: async () => {
+    const [c, s, f, p] = await Promise.all([db.from("classes").select("id, name, school_year"), db.from("students").select("id, class_id"), db.from("fee_items").select("class_id, amount"), db.from("payments").select("class_id, student_id, amount")]);
+    for (const result of [c, s, f, p]) if (result.error) throw result.error;
+    return tuitionBalances(c.data ?? [], s.data ?? [], f.data ?? [], p.data ?? []);
+  } });
+  const schoolRows = (school ?? []).filter((c) => year === "all" || c.school_year === year);
 
   const totalDue = (fees ?? []).reduce((s: number, f: any) => s + Number(f.amount), 0);
   const paidBy = useMemo(() => {
@@ -58,7 +70,7 @@ function Finances() {
       </div>
 
       <Tabs defaultValue="scolarite">
-        <TabsList><TabsTrigger value="scolarite">Scolarité par classe</TabsTrigger><TabsTrigger value="depenses">Dépenses</TabsTrigger></TabsList>
+        <TabsList className="h-auto flex-wrap"><TabsTrigger value="scolarite">Scolarité par classe</TabsTrigger><TabsTrigger value="ecole">Scolarité de l’école</TabsTrigger><TabsTrigger value="papier">Rames de papier</TabsTrigger><TabsTrigger value="depenses">Dépenses</TabsTrigger></TabsList>
 
         <TabsContent value="scolarite" className="space-y-6 mt-4">
           <ClassPicker value={classId} onChange={setClassId} />
@@ -91,6 +103,20 @@ function Finances() {
               <PaymentHistory payments={payments ?? []} students={students ?? []} fees={fees ?? []} onChange={refresh} />
             </>
           )}
+        </TabsContent>
+
+        <TabsContent value="ecole" className="mt-4 space-y-5">
+          <Select value={year} onValueChange={setYear}><SelectTrigger aria-label="Année scolaire des finances" className="w-56"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">Toutes les années</SelectItem>{[...new Set((school ?? []).map((c) => c.school_year))].sort().reverse().map((y) => <SelectItem key={y} value={y}>{y}</SelectItem>)}</SelectContent></Select>
+          {schoolError ? <p role="alert" className="text-destructive">Impossible de charger les restes de scolarité.</p> : schoolLoading ? <p>Chargement…</p> : <>
+            <Stat icon={AlertCircle} label="Reste de scolarité · établissement" value={fcfa(schoolRows.reduce((s, c) => s + c.remaining, 0))} />
+            {schoolRows.some((c) => !c.configured) && <p className="text-destructive text-sm">Total incomplet : certaines classes n’ont pas encore de frais définis.</p>}
+            <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="bg-muted/50 text-left"><tr><th className="p-3">Classe</th><th className="p-3">Année scolaire</th><th className="p-3">Élèves</th><th className="p-3">Scolarité attendue</th><th className="p-3">Reste à payer</th></tr></thead><tbody className="divide-y divide-border">{schoolRows.map((c) => <tr key={c.id}><td className="p-3 font-medium">{c.name}</td><td className="p-3">{c.school_year}</td><td className="p-3">{c.count}</td><td className="p-3">{c.configured ? fcfa(c.expected) : "Frais non définis"}</td><td className="p-3 text-destructive">{c.configured ? fcfa(c.remaining) : "—"}</td></tr>)}</tbody></table></div>
+          </>}
+        </TabsContent>
+        <TabsContent value="papier" className="mt-4 space-y-6">
+          <div className="grid sm:grid-cols-2 gap-4"><Stat icon={TrendingUp} label="Argent du papier · établissement, toutes années" value={fcfa(summary?.paperIncome)} /><Stat icon={Wallet} label="Rames reçues · établissement, toutes années" value={String(summary?.paperReams ?? 0)} /></div>
+          <ClassPicker value={classId} onChange={setClassId} />
+          {classId && <PaperFinances key={classId} classId={classId} students={students ?? []} onChange={refresh} />}
         </TabsContent>
 
         <TabsContent value="depenses" className="mt-4"><Expenses onChange={refresh} /></TabsContent>

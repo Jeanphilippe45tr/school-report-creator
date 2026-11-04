@@ -1,6 +1,6 @@
 - [x] Enregistrer automatiquement les notes sans perdre les modifications.
 - [x] Afficher les bulletins calculés et exporter les périodes depuis les notes enregistrées.
 - [x] Tester la conservation des notes et les calculs trimestriels/annuels.
-- [ ] Ajouter les contributions papier en rames ou FCFA et les élèves non à jour.
-- [ ] Afficher les restes de scolarité par élève, classe et établissement.
-- [ ] Tester les calculs et un encaissement papier.
+- [x] Ajouter les contributions papier en rames ou FCFA et les élèves non à jour.
+- [x] Afficher les restes de scolarité par élève, classe et établissement.
+- [x] Tester les calculs et un encaissement papier.
