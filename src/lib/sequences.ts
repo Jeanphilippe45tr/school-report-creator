@@ -1,4 +1,4 @@
-import { appreciationFor } from "./grading";
+import { acquisitionCode } from "./school-presentation";
 
 export type Period = "T1" | "T2" | "T3" | "ANNUEL";
 export const PERIODS: { value: Period; label: string }[] = [
@@ -36,12 +36,12 @@ function rankOf(values: { id: string; v: number | null }[]) {
   const map = new Map<string, number>();
   sorted.forEach((x, i) => {
     const prev = sorted[i - 1];
-    map.set(x.id, prev && prev.v === x.v ? map.get(prev.id)! : i + 1);
+    map.set(x.id, prev && prev.v === x.v ? (map.get(prev.id) ?? i + 1) : i + 1);
   });
   return map;
 }
 
-export function computeResults(period: Period, students: StudentLite[], subjects: Subject[], grades: SeqGrade[]) {
+export function computeResults(period: Period, students: StudentLite[], subjects: Subject[], grades: SeqGrade[], section = "francophone") {
   const g = new Map<string, number | null>();
   grades.forEach((x) => g.set(`${x.student_id}|${x.subject_id}|${x.sequence}`, x.score == null ? null : Number(x.score)));
   const get = (st: string, su: string, s: number) => g.get(`${st}|${su}|${s}`) ?? null;
@@ -78,7 +78,7 @@ export function computeResults(period: Period, students: StudentLite[], subjects
     return { student: st, lines, average, totalCoef, totalPoints, termAverages };
   });
 
-  const subjRanks = new Map(subjects.map((su) => [su.id, rankOf(raw.map((r) => ({ id: r.student.id, v: r.lines.find((l) => l.subjectId === su.id)!.average })))]));
+  const subjRanks = new Map(subjects.map((su) => [su.id, rankOf(raw.map((r) => ({ id: r.student.id, v: r.lines.find((l) => l.subjectId === su.id)?.average ?? null })))]));
   const genRanks = rankOf(raw.map((r) => ({ id: r.student.id, v: r.average })));
 
   const results: StudentResult[] = raw.map((r) => ({
@@ -86,8 +86,8 @@ export function computeResults(period: Period, students: StudentLite[], subjects
     rank: genRanks.get(r.student.id) ?? null,
     lines: r.lines.map((l) => ({
       subject: l.subject, coefficient: l.coefficient, cols: l.cols, average: l.average, total: l.total,
-      rank: subjRanks.get(l.subjectId)!.get(r.student.id) ?? null,
-      appreciation: l.average != null ? appreciationFor(l.average) : "",
+      rank: subjRanks.get(l.subjectId)?.get(r.student.id) ?? null,
+      appreciation: l.average != null ? acquisitionCode(l.average, section) : "",
     })),
   }));
   const avgs = results.map((r) => r.average).filter((x): x is number => x != null);

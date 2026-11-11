@@ -7,7 +7,9 @@ export const fcfa = (n: number | null | undefined) =>
   `${Math.round(Number(n ?? 0)).toLocaleString("fr-FR")} FCFA`;
 
 export async function uid() {
-  return (await supabase.auth.getUser()).data.user!.id;
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Veuillez vous reconnecter.");
+  return user.id;
 }
 
 export function useClasses() {

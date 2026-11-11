@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
-import { mention } from "@/lib/grading";
+import { acquisitionCode } from "@/lib/school-presentation";
 import { PERIODS, computeResults, type Period } from "@/lib/sequences";
 import { generateSequenceBulletins } from "@/lib/pdf-sequence-bulletin";
 
@@ -45,7 +45,7 @@ function GenerateBulletins() {
     },
   });
 
-  const computed = useMemo(() => data ? computeResults(period, data.students as any, data.subjects as any, data.grades) : null, [data, period]);
+  const computed = useMemo(() => data ? computeResults(period, data.students as any, data.subjects as any, data.grades, klass?.section) : null, [data, period, klass?.section]);
   const annual = period === "ANNUEL";
 
   function download(onlyId?: string) {
@@ -90,7 +90,7 @@ function GenerateBulletins() {
               <tr>
                 <th className="p-3">Rang</th><th className="p-3">Élève</th>
                 {annual && <><th className="p-3">Trim. 1</th><th className="p-3">Trim. 2</th><th className="p-3">Trim. 3</th></>}
-                <th className="p-3">Moyenne</th><th className="p-3">Mention</th><th className="p-3"></th>
+                <th className="p-3">Moyenne</th><th className="p-3">Appréciation</th><th className="p-3"></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -100,7 +100,7 @@ function GenerateBulletins() {
                   <td className="p-3">{r.student.last_name.toUpperCase()} {r.student.first_name}</td>
                   {annual && r.termAverages?.map((t, i) => <td key={i} className="p-3 text-muted-foreground">{t ?? "—"}</td>)}
                   <td className="p-3 font-semibold text-primary">{r.average ?? "—"}</td>
-                  <td className="p-3">{mention(r.average)}</td>
+                  <td className="p-3">{acquisitionCode(r.average, klass?.section)}</td>
                   <td className="p-3 text-right"><Button size="sm" variant="outline" onClick={() => download(r.student.id)}><Download className="h-4 w-4 mr-1" />PDF</Button></td>
                 </tr>
               ))}
