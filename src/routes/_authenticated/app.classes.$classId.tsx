@@ -10,6 +10,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
+import { RecordEditor } from "@/components/record-editor";
+import { classFields, studentFields, subjectFields } from "@/lib/school-fields";
+import { studentAge, ageOrdered } from "@/lib/school-presentation";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/app/classes/$classId")({
@@ -21,6 +24,9 @@ function ClassDetail() {
   const qc = useQueryClient();
   const [studentOpen, setStudentOpen] = useState(false);
   const [subjectOpen, setSubjectOpen] = useState(false);
+  const [sort, setSort] = useState("name");
+  const [ageFilter, setAgeFilter] = useState("");
+  const refresh = () => { void qc.invalidateQueries(); };
 
   const { data: klass } = useQuery({
     queryKey: ["class", classId],
@@ -51,7 +57,8 @@ function ClassDetail() {
 
   const addStudent = useMutation({
     mutationFn: async (input: any) => {
-      const user = (await supabase.auth.getUser()).data.user!;
+      const user = (await supabase.auth.getUser()).data.user;
+      if (!user) throw new Error("Veuillez vous reconnecter.");
       const { error } = await supabase.from("students").insert({ ...input, class_id: classId, owner_id: user.id });
       if (error) throw error;
     },
@@ -61,12 +68,14 @@ function ClassDetail() {
 
   const removeStudent = useMutation({
     mutationFn: async (id: string) => { const { error } = await supabase.from("students").delete().eq("id", id); if (error) throw error; },
-    onSuccess: () => { toast.success("Élève supprimé"); qc.invalidateQueries({ queryKey: ["students", classId] }); },
+    onSuccess: () => { toast.success("Élève supprimé"); refresh(); },
+    onError: (e: any) => toast.error(e.message),
   });
 
   const addSubject = useMutation({
     mutationFn: async (input: any) => {
-      const user = (await supabase.auth.getUser()).data.user!;
+      const user = (await supabase.auth.getUser()).data.user;
+      if (!user) throw new Error("Veuillez vous reconnecter.");
       const { error } = await supabase.from("subjects").insert({ ...input, class_id: classId, owner_id: user.id });
       if (error) throw error;
     },
@@ -76,9 +85,11 @@ function ClassDetail() {
 
   const removeSubject = useMutation({
     mutationFn: async (id: string) => { const { error } = await supabase.from("subjects").delete().eq("id", id); if (error) throw error; },
-    onSuccess: () => { toast.success("Matière supprimée"); qc.invalidateQueries({ queryKey: ["subjects", classId] }); },
+    onSuccess: () => { toast.success("Matière supprimée"); refresh(); },
+    onError: (e: any) => toast.error(e.message),
   });
 
+  const listed = (sort === "name" ? students ?? [] : ageOrdered(students ?? [], sort === "asc" ? "asc" : "desc")).filter(s => ageFilter === "" || studentAge(s.birth_date) === Number(ageFilter));
   return (
     <AppShell title={klass?.name ?? "Classe"}>
       <Link to="/app/classes" className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-4">
@@ -86,14 +97,15 @@ function ClassDetail() {
       </Link>
 
       <div className="rounded-xl bg-card border border-border p-5 mb-6">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <div className="h-12 w-12 rounded-lg bg-primary-soft text-primary grid place-items-center">
             <GraduationCap className="h-6 w-6" />
           </div>
           <div>
             <h2 className="font-serif text-2xl font-bold">{klass?.name}</h2>
-            <p className="text-sm text-muted-foreground">{klass?.level || "—"} · Année {klass?.school_year}</p>
+            <p className="text-sm text-muted-foreground">{klass?.level || "—"} · Année {klass?.school_year} · {klass?.section === "anglophone" ? "Anglophone" : "Francophone"}</p>
           </div>
+          {klass && <RecordEditor table="classes" record={klass} title="Modifier la classe" fields={classFields} onSaved={refresh} />}
         </div>
       </div>
 
@@ -104,7 +116,8 @@ function ClassDetail() {
         </TabsList>
 
         <TabsContent value="students">
-          <div className="flex justify-end mb-4">
+          <div className="flex flex-wrap justify-between gap-3 mb-4">
+            <div className="flex flex-wrap gap-3"><Select value={sort} onValueChange={setSort}><SelectTrigger aria-label="Trier les élèves" className="w-52"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="name">Nom alphabétique</SelectItem><SelectItem value="asc">Âge croissant</SelectItem><SelectItem value="desc">Âge décroissant</SelectItem></SelectContent></Select><Input aria-label="Filtrer par âge" placeholder="Âge (ans)" type="number" min="0" value={ageFilter} onChange={e => setAgeFilter(e.target.value)} className="w-28" /></div>
             <Dialog open={studentOpen} onOpenChange={setStudentOpen}>
               <DialogTrigger asChild><Button><UserPlus className="h-4 w-4 mr-1.5" />Ajouter un élève</Button></DialogTrigger>
               <DialogContent>
@@ -153,7 +166,7 @@ function ClassDetail() {
             </Dialog>
           </div>
           {students?.length ? (
-            <div className="rounded-xl border border-border bg-card overflow-hidden">
+            <div className="rounded-xl border border-border bg-card overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="bg-muted/50 text-left">
                   <tr>
@@ -161,20 +174,22 @@ function ClassDetail() {
                     <th className="p-3 font-medium hidden sm:table-cell">Matricule</th>
                     <th className="p-3 font-medium hidden md:table-cell">Sexe</th>
                     <th className="p-3 font-medium hidden md:table-cell">Né(e) le</th>
-                    <th className="p-3"></th>
+                    <th className="p-3">Âge</th><th className="p-3"></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {students.map((s: any) => (
+                  {listed.map((s: any) => (
                     <tr key={s.id} className="hover:bg-muted/30">
                       <td className="p-3 font-medium">{s.last_name.toUpperCase()} {s.first_name}</td>
                       <td className="p-3 text-muted-foreground hidden sm:table-cell">{s.matricule || "—"}</td>
                       <td className="p-3 hidden md:table-cell">{s.gender || "—"}</td>
                       <td className="p-3 hidden md:table-cell">{s.birth_date || "—"}</td>
-                      <td className="p-3 text-right">
-                        <button onClick={() => { if (confirm("Supprimer cet élève ?")) removeStudent.mutate(s.id); }} className="text-muted-foreground hover:text-destructive">
+                      <td className="p-3 whitespace-nowrap">{studentAge(s.birth_date) == null ? "—" : `${studentAge(s.birth_date)} ans`}</td>
+                      <td className="p-3 text-right whitespace-nowrap">
+                        <RecordEditor table="students" record={s} title={`Modifier ${s.last_name} ${s.first_name}`} fields={studentFields} onSaved={refresh} />
+                        <Button size="icon" variant="ghost" aria-label={`Supprimer ${s.last_name} ${s.first_name}`} title="Supprimer l’élève" onClick={() => { if (confirm("Supprimer cet élève et ses notes, bulletins et paiements ?")) removeStudent.mutate(s.id); }} className="text-muted-foreground hover:text-destructive">
                           <Trash2 className="h-4 w-4" />
-                        </button>
+                        </Button>
                       </td>
                     </tr>
                   ))}
@@ -215,9 +230,9 @@ function ClassDetail() {
                     <div className="font-medium">{s.name}</div>
                     <div className="text-sm text-muted-foreground">Coefficient {s.coefficient}</div>
                   </div>
-                  <button onClick={() => { if (confirm("Supprimer cette matière ?")) removeSubject.mutate(s.id); }} className="text-muted-foreground hover:text-destructive">
+                  <div><RecordEditor table="subjects" record={s} title={`Modifier ${s.name}`} fields={subjectFields} onSaved={refresh} /><Button size="icon" variant="ghost" aria-label={`Supprimer ${s.name}`} title="Supprimer la matière" onClick={() => { if (confirm("Supprimer cette matière ?")) removeSubject.mutate(s.id); }} className="text-muted-foreground hover:text-destructive">
                     <Trash2 className="h-4 w-4" />
-                  </button>
+                  </Button></div>
                 </div>
               ))}
             </div>

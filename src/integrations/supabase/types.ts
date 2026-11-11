@@ -76,6 +76,7 @@ export type Database = {
           name: string
           owner_id: string
           school_year: string
+          section: string
         }
         Insert: {
           created_at?: string
@@ -84,6 +85,7 @@ export type Database = {
           name: string
           owner_id: string
           school_year: string
+          section?: string
         }
         Update: {
           created_at?: string
@@ -92,6 +94,7 @@ export type Database = {
           name?: string
           owner_id?: string
           school_year?: string
+          section?: string
         }
         Relationships: []
       }
@@ -425,6 +428,7 @@ export type Database = {
           phone: string | null
           role_at_school: string | null
           school_address: string | null
+          school_logo: string | null
           school_name: string | null
           updated_at: string
         }
@@ -440,6 +444,7 @@ export type Database = {
           phone?: string | null
           role_at_school?: string | null
           school_address?: string | null
+          school_logo?: string | null
           school_name?: string | null
           updated_at?: string
         }
@@ -455,6 +460,7 @@ export type Database = {
           phone?: string | null
           role_at_school?: string | null
           school_address?: string | null
+          school_logo?: string | null
           school_name?: string | null
           updated_at?: string
         }

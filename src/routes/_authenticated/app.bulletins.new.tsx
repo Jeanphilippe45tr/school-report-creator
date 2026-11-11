@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { acquisitionCode } from "@/lib/school-presentation";
 import { computeAverage, mention, appreciationFor } from "@/lib/grading";
 
 export const Route = createFileRoute("/_authenticated/app/bulletins/new")({
@@ -47,6 +48,7 @@ function NewBulletin() {
     queryFn: async () => (await supabase.from("subjects").select("*").eq("class_id", classId).order("created_at")).data ?? [],
   });
 
+  const section = classes?.find(c => c.id === classId)?.section ?? "francophone";
   const average = useMemo(() => {
     if (!subjects) return null;
     return computeAverage(
@@ -61,13 +63,14 @@ function NewBulletin() {
     if (!classId || !studentId) { toast.error("Sélectionnez une classe et un élève"); return; }
     if (!subjects?.length) { toast.error("Ajoutez d'abord des matières à la classe"); return; }
     setSaving(true);
-    const user = (await supabase.auth.getUser()).data.user!;
+    const user = (await supabase.auth.getUser()).data.user;
+    if (!user) { setSaving(false); return toast.error("Veuillez vous reconnecter."); }
     const { data: rc, error } = await supabase.from("report_cards").insert({
       owner_id: user.id, student_id: studentId, class_id: classId,
       term, school_year: schoolYear, general_average: average,
       rank: rank ? parseInt(rank) : null,
       class_size: classSize ? parseInt(classSize) : null,
-      appreciation: appreciation || mention(average),
+      appreciation: appreciation || acquisitionCode(average, section),
       head_teacher_note: headTeacher || null,
       principal_note: principal || null,
     }).select().single();
@@ -176,7 +179,7 @@ function NewBulletin() {
                             <Input
                               value={v.comment}
                               onChange={(e) => setScores((p) => ({ ...p, [s.id]: { ...v, comment: e.target.value } }))}
-                              placeholder={appreciationFor(numeric)}
+                              placeholder={acquisitionCode(numeric, section)}
                             />
                           </td>
                         </tr>

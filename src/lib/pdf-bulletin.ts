@@ -1,10 +1,12 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { mention } from "./grading";
+import { acquisitionCode } from "./school-presentation";
+import { drawSchoolHeader } from "./pdf-school-header";
 import { normalizeTemplate, hexToRgb, type ColumnKey } from "./bulletin-template";
 
 type Profile = {
   school_name?: string | null;
+  school_logo?: string | null;
   school_address?: string | null;
   city?: string | null;
   country?: string | null;
@@ -15,7 +17,7 @@ type Profile = {
 };
 
 type Student = { first_name: string; last_name: string; matricule?: string | null; birth_date?: string | null; birth_place?: string | null; gender?: string | null; };
-type Klass = { name: string; level?: string | null; school_year: string };
+type Klass = { name: string; level?: string | null; school_year: string; section?: string | null };
 type ReportCard = {
   term: string; school_year: string; general_average: number | null; rank: number | null; class_size: number | null;
   appreciation?: string | null; head_teacher_note?: string | null; principal_note?: string | null;
@@ -31,48 +33,7 @@ export function generateBulletinPdf(opts: {
   const tpl = normalizeTemplate(opts.profile.bulletin_template);
   const P = hexToRgb(tpl?.primary_color, [45, 80, 60]);
   const A = hexToRgb(tpl?.accent_color, [232, 184, 74]);
-  let y = 42;
-
-  if (tpl && tpl.header_style !== "banner") {
-    const center = tpl.header_style === "centered";
-    const x = center ? pageWidth / 2 : M;
-    const al = { align: center ? "center" : "left" } as const;
-    let hy = 12;
-    doc.setTextColor(30);
-    doc.setFont("helvetica", "bold"); doc.setFontSize(8);
-    tpl.header_lines.forEach((l) => { doc.text(l, x, hy, al); hy += 4; });
-    doc.setFontSize(14); doc.setTextColor(P[0], P[1], P[2]);
-    doc.text(opts.profile.school_name || "Établissement scolaire", x, hy + 3, al); hy += 8;
-    doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(60);
-    const a2 = [opts.profile.school_address, opts.profile.city, opts.profile.country].filter(Boolean).join(" · ");
-    if (a2) { doc.text(a2, x, hy, al); hy += 5; }
-    doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.setTextColor(P[0], P[1], P[2]);
-    doc.text(`${tpl.title.toUpperCase()} — ${opts.reportCard.term.toUpperCase()}`, pageWidth / 2, hy + 3, { align: "center" }); hy += 8;
-    doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(60);
-    doc.text(`${tpl.subtitle ? tpl.subtitle + " · " : ""}Année scolaire ${opts.reportCard.school_year}`, pageWidth / 2, hy, { align: "center" });
-    doc.setDrawColor(A[0], A[1], A[2]); doc.setLineWidth(0.8); doc.line(M, hy + 3, pageWidth - M, hy + 3); doc.setLineWidth(0.2);
-    y = hy + 8;
-  } else {
-  // Header banner
-  doc.setFillColor(P[0], P[1], P[2]);
-  doc.rect(0, 0, pageWidth, 32, "F");
-  doc.setTextColor(255);
-  if (tpl?.header_lines.length) { doc.setFontSize(7); doc.text(tpl.header_lines.join(" · "), M, 6); }
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(16);
-  doc.text(opts.profile.school_name || "Établissement scolaire", M, 14);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
-  const addr = [opts.profile.school_address, opts.profile.city, opts.profile.country].filter(Boolean).join(" · ");
-  if (addr) doc.text(addr, M, 20);
-  doc.setFontSize(11);
-  doc.setFont("helvetica", "bold");
-  doc.text(`${(tpl?.title || "BULLETIN DE NOTES").toUpperCase()} — ${opts.reportCard.term.toUpperCase()}`, pageWidth - M, 14, { align: "right" });
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
-  doc.text(`Année scolaire ${opts.reportCard.school_year}`, pageWidth - M, 20, { align: "right" });
-
-  }
+  let y = drawSchoolHeader(doc, opts.profile, opts.reportCard.term, opts.reportCard.school_year, P);
   // Student box
   doc.setTextColor(20);
   doc.setDrawColor(200);
@@ -118,7 +79,7 @@ export function generateBulletinPdf(opts: {
       case "coefficient": return String(g.coefficient);
       case "score": return g.score != null ? g.score.toFixed(2) : "—";
       case "total": return g.score != null ? (g.score * g.coefficient).toFixed(2) : "—";
-      case "appreciation": return g.appreciation || "";
+      case "appreciation": return acquisitionCode(g.score, opts.klass.section ?? "francophone");
       default: return "";
     }
   };
@@ -157,7 +118,7 @@ export function generateBulletinPdf(opts: {
   doc.text("MENTION", pageWidth / 3 + 10, cursorY + 7);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(11);
-  doc.text(mention(opts.reportCard.general_average), pageWidth / 3 + 10, cursorY + 14);
+  doc.text(acquisitionCode(opts.reportCard.general_average, opts.klass.section ?? "francophone"), pageWidth / 3 + 10, cursorY + 14);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9);
   doc.text("RANG", (pageWidth * 2) / 3, cursorY + 7);
@@ -181,7 +142,7 @@ export function generateBulletinPdf(opts: {
     cursorY += lines.length * 5 + 6;
   };
   const ct = tpl?.comment_titles ?? [];
-  addBlock((ct[0] || "APPRÉCIATION GÉNÉRALE").toUpperCase(), opts.reportCard.appreciation);
+  addBlock((ct[0] || "APPRÉCIATION GÉNÉRALE").toUpperCase(), acquisitionCode(opts.reportCard.general_average, opts.klass.section ?? "francophone"));
   addBlock((ct[1] || "PROFESSEUR PRINCIPAL").toUpperCase(), opts.reportCard.head_teacher_note);
   addBlock((ct[2] || "CHEF D'ÉTABLISSEMENT").toUpperCase(), opts.reportCard.principal_note);
 

@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { RecordEditor } from "@/components/record-editor";
 import { db, uid, useStudents, fullName } from "@/lib/school-data";
 
 export const Route = createFileRoute("/_authenticated/app/vie-scolaire")({
@@ -64,7 +65,7 @@ function Attendance({ classId }: { classId: string }) {
     toast.success(`${rows.length} enregistrement(s) ajouté(s)`); setHours({}); refresh();
   }
   async function toggle(r: any) { await db.from("attendance_records").update({ justified: !r.justified }).eq("id", r.id); refresh(); }
-  async function del(id: string) { await db.from("attendance_records").delete().eq("id", id); refresh(); }
+  async function del(id: string) { if (!confirm("Supprimer cet enregistrement ?")) return; const { error } = await db.from("attendance_records").delete().eq("id", id); if (error) return toast.error(error.message); refresh(); }
   const st = new Map((students ?? []).map((s: any) => [s.id, s]));
 
   return (
@@ -92,7 +93,7 @@ function Attendance({ classId }: { classId: string }) {
             {records.map((r: any) => (
               <tr key={r.id}><td className="p-3 text-muted-foreground">{r.occurred_on}</td><td className="p-3">{fullName(st.get(r.student_id))}</td><td className="p-3">{r.kind === "retard" ? "Retard" : `Absence ${r.hours} h`}</td>
                 <td className="p-3"><label className="flex items-center gap-2"><Checkbox checked={r.justified} onCheckedChange={() => toggle(r)} />Justifiée</label></td>
-                <td className="p-3 text-right"><Button size="icon" variant="ghost" onClick={() => del(r.id)}><Trash2 className="h-4 w-4" /></Button></td></tr>
+                <td className="p-3 text-right whitespace-nowrap"><RecordEditor table="attendance_records" record={r} title="Modifier l’absence ou le retard" fields={[{ key: "occurred_on", label: "Date", type: "date", required: true }, { key: "hours", label: "Heures", type: "number", min: 0, step: "any", required: true }, { key: "kind", label: "Type", required: true, options: [{ value: "absence", label: "Absence" }, { value: "retard", label: "Retard" }] }, { key: "reason", label: "Motif" }]} onSaved={refresh} /><Button size="icon" variant="ghost" aria-label="Supprimer l’absence ou le retard" onClick={() => del(r.id)}><Trash2 className="h-4 w-4" /></Button></td></tr>
             ))}
           </tbody></table>
         </section>
@@ -113,7 +114,7 @@ function Discipline({ classId }: { classId: string }) {
     if (error) return toast.error(error.message);
     setF({ ...f, description: "" }); toast.success("Sanction enregistrée"); refresh();
   }
-  async function del(id: string) { await db.from("discipline_records").delete().eq("id", id); refresh(); }
+  async function del(id: string) { if (!confirm("Supprimer cet enregistrement ?")) return; const { error } = await db.from("discipline_records").delete().eq("id", id); if (error) return toast.error(error.message); refresh(); }
   const st = new Map((students ?? []).map((s: any) => [s.id, s]));
   return (
     <div className="space-y-6">
@@ -126,7 +127,7 @@ function Discipline({ classId }: { classId: string }) {
       </section>
       <section className="rounded-xl border border-border bg-card overflow-x-auto">
         {records?.length ? <table className="w-full text-sm"><tbody className="divide-y divide-border">
-          {records.map((r: any) => <tr key={r.id}><td className="p-3 text-muted-foreground">{r.occurred_on}</td><td className="p-3 font-medium">{fullName(st.get(r.student_id))}</td><td className="p-3">{r.kind}</td><td className="p-3 text-muted-foreground">{r.description}</td><td className="p-3 text-right"><Button size="icon" variant="ghost" onClick={() => del(r.id)}><Trash2 className="h-4 w-4" /></Button></td></tr>)}
+          {records.map((r: any) => <tr key={r.id}><td className="p-3 text-muted-foreground">{r.occurred_on}</td><td className="p-3 font-medium">{fullName(st.get(r.student_id))}</td><td className="p-3">{r.kind}</td><td className="p-3 text-muted-foreground">{r.description}</td><td className="p-3 text-right whitespace-nowrap"><RecordEditor table="discipline_records" record={r} title="Modifier la sanction" fields={[{ key: "occurred_on", label: "Date", type: "date", required: true }, { key: "kind", label: "Sanction", required: true, options: SANCTIONS.map(s => ({ value: s, label: s })) }, { key: "description", label: "Motif" }]} onSaved={refresh} /><Button size="icon" variant="ghost" aria-label="Supprimer la sanction" onClick={() => del(r.id)}><Trash2 className="h-4 w-4" /></Button></td></tr>)}
         </tbody></table> : <p className="p-6 text-sm text-muted-foreground">Aucune sanction pour cette classe.</p>}
       </section>
     </div>

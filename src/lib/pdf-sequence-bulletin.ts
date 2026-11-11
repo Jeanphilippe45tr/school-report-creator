@@ -1,11 +1,13 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { mention } from "./grading";
+import { drawSchoolHeader } from "./pdf-school-header";
+import { acquisitionCode } from "./school-presentation";
 import { normalizeTemplate, hexToRgb } from "./bulletin-template";
 import { PERIODS, termSeqs, type Period, type StudentResult } from "./sequences";
 
-type Profile = { school_name?: string | null; school_address?: string | null; city?: string | null; country?: string | null; bulletin_template?: any };
-type Klass = { name: string; level?: string | null };
+type Profile = { school_name?: string | null; school_logo?: string | null; school_address?: string | null; city?: string | null; country?: string | null; bulletin_template?: any };
+type Klass = { name: string; level?: string | null; section?: string | null };
 type Stats = { classAverage: number | null; max: number | null; min: number | null; passed: number; ranked: number };
 
 const FR = ["RÉPUBLIQUE DU CAMEROUN", "Paix – Travail – Patrie", "*******", "MINISTÈRE DES ENSEIGNEMENTS SECONDAIRES", "*******"];
@@ -23,35 +25,13 @@ export function generateSequenceBulletins(opts: {
   const P = hexToRgb(tpl?.primary_color, [45, 80, 60]);
   const A = hexToRgb(tpl?.accent_color, [232, 184, 74]);
   const annual = opts.period === "ANNUEL";
-  const periodLabel = PERIODS.find((p) => p.value === opts.period)!.label;
+  const periodLabel = PERIODS.find((p) => p.value === opts.period)?.label ?? opts.period;
   const school = opts.profile.school_name || "Établissement scolaire";
   const size = opts.results.length;
 
   opts.results.forEach((r, idx) => {
     if (idx > 0) doc.addPage();
-    // Bilingual header
-    doc.setTextColor(20);
-    doc.setFont("helvetica", "bold"); doc.setFontSize(7.5);
-    let y = 10;
-    FR.forEach((l, i) => { doc.setFont("helvetica", i === 1 ? "italic" : "bold"); doc.text(l, M + 35, y + i * 3.6, { align: "center" }); });
-    EN.forEach((l, i) => { doc.setFont("helvetica", i === 1 ? "italic" : "bold"); doc.text(l, W - M - 35, y + i * 3.6, { align: "center" }); });
-    y += FR.length * 3.6;
-    doc.setFont("helvetica", "bold"); doc.setFontSize(8);
-    doc.text(school.toUpperCase(), M + 35, y + 1, { align: "center", maxWidth: 70 });
-    doc.text(school.toUpperCase(), W - M - 35, y + 1, { align: "center", maxWidth: 70 });
-    const addr = [opts.profile.school_address, opts.profile.city].filter(Boolean).join(" – ");
-    doc.setFont("helvetica", "normal"); doc.setFontSize(7);
-    if (addr) { doc.text(addr, M + 35, y + 5, { align: "center" }); doc.text(addr, W - M - 35, y + 5, { align: "center" }); }
-    y += 10;
-
-    doc.setFillColor(P[0], P[1], P[2]);
-    doc.rect(M, y, W - M * 2, 9, "F");
-    doc.setTextColor(255); doc.setFont("helvetica", "bold"); doc.setFontSize(11);
-    doc.text(`BULLETIN DE NOTES — ${periodLabel.toUpperCase()}`, W / 2, y + 4, { align: "center" });
-    doc.setFontSize(7.5); doc.setFont("helvetica", "italic");
-    const enLabel = annual ? "ANNUAL REPORT CARD" : `REPORT CARD — TERM ${opts.period[1]}`;
-    doc.text(`${enLabel} · Année scolaire / School year ${opts.schoolYear}`, W / 2, y + 7.7, { align: "center" });
-    y += 12;
+    let y = drawSchoolHeader(doc, opts.profile, periodLabel, opts.schoolYear, P);
 
     // Student box
     doc.setTextColor(20); doc.setDrawColor(150);
@@ -70,7 +50,7 @@ export function generateSequenceBulletins(opts: {
     const head = annual
       ? ["Matières / Subjects", "Coef", "Trim. 1", "Trim. 2", "Trim. 3", "Moy. /20", "Total", "Rang", "Appréciation"]
       : ["Matières / Subjects", "Coef", `Séq. ${termSeqs(Number(opts.period[1]) as 1)[0]}`, `Séq. ${termSeqs(Number(opts.period[1]) as 1)[1]}`, "Moy. /20", "Total", "Rang", "Appréciation"];
-    const body = r.lines.map((l) => [l.subject, String(l.coefficient), ...l.cols.map(f), f(l.average), f(l.total), l.rank ? `${l.rank}e` : "—", l.appreciation]);
+    const body = r.lines.map((l) => [l.subject, String(l.coefficient), ...l.cols.map(f), f(l.average), f(l.total), l.rank ? `${l.rank}e` : "—", acquisitionCode(l.average, opts.klass.section ?? "francophone")]);
     const nCols = head.length;
     const foot = [["TOTAL", String(r.totalCoef), ...Array(nCols - 5).fill(""), r.totalPoints.toFixed(2), "", ""].slice(0, nCols)];
     foot[0][nCols - 4] = f(r.average);
@@ -100,7 +80,7 @@ export function generateSequenceBulletins(opts: {
     line(annual ? "MOYENNE ANNUELLE:" : "MOYENNE TRIMESTRIELLE:", `${f(r.average)} / 20`, M); ly += 5;
     doc.setTextColor(20);
     line("Rang / Rank:", r.rank ? `${r.rank}e / ${size}` : "—", M); ly += 5;
-    line("Mention:", mention(r.average), M); ly += 5;
+    line("Appréciation:", acquisitionCode(r.average, opts.klass.section ?? "francophone"), M); ly += 5;
     if (annual) line("Décision:", r.average == null ? "—" : r.average >= 10 ? "Admis(e) en classe supérieure" : "Redouble", M);
     ly = y + 5;
     const X2 = M + boxW + 4;

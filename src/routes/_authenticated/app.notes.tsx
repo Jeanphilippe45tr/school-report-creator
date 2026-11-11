@@ -11,6 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { seqLabel, termSeqs, PERIODS, computeResults, type Period } from "@/lib/sequences";
 import { GradeAutosave, parseGrade, type SaveStatus } from "@/lib/grade-autosave";
+import { acquisitionCode } from "@/lib/school-presentation";
 import { generateSequenceBulletins } from "@/lib/pdf-sequence-bulletin";
 
 export const Route = createFileRoute("/_authenticated/app/notes")({
@@ -118,7 +119,7 @@ function NotesEntry() {
     if (gr.error) throw gr.error;
     return { subjects: su.data ?? [], grades: gr.data ?? [] };
   } });
-  const reports = useMemo(() => students && reportData ? computeResults(reportPeriod, students, reportData.subjects, reportData.grades) : null, [students, reportData, reportPeriod]);
+  const reports = useMemo(() => students && reportData ? computeResults(reportPeriod, students, reportData.subjects, reportData.grades, klass?.section) : null, [students, reportData, reportPeriod, klass?.section]);
 
   async function downloadReports() {
     if (!klass || !students || !profile) return;
@@ -127,7 +128,7 @@ function NotesEntry() {
       const { data: grades, error } = await db.from("sequence_grades").select("student_id, subject_id, sequence, score").eq("class_id", classId).eq("school_year", klass.school_year);
       if (error) throw error;
       if (!reportData) return;
-      const computed = computeResults(reportPeriod, students, reportData.subjects, grades ?? []);
+      const computed = computeResults(reportPeriod, students, reportData.subjects, grades ?? [], klass.section);
       generateSequenceBulletins({ profile, klass, schoolYear: klass.school_year, period: reportPeriod, ...computed });
     } catch { toast.error("Impossible de préparer les bulletins. Vérifiez l’enregistrement des notes."); }
   }
@@ -215,7 +216,7 @@ function NotesEntry() {
             <Button onClick={() => { void downloadReports(); }} disabled={!profile || !reports.stats.ranked || saveStatus !== "saved"}><FileDown className="size-4" />Télécharger les bulletins</Button>
           </div>
         </div>
-        <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="bg-muted/50 text-left"><tr><th className="p-3">Élève</th><th className="p-3">Moyenne /20</th><th className="p-3">Rang</th></tr></thead><tbody className="divide-y divide-border">{reports.results.map((r) => <tr key={r.student.id}><td className="p-3">{r.student.last_name.toUpperCase()} {r.student.first_name}</td><td className="p-3 font-semibold text-primary">{r.average ?? "—"}</td><td className="p-3">{r.rank ?? "—"}</td></tr>)}</tbody></table></div>
+        <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="bg-muted/50 text-left"><tr><th className="p-3">Élève</th><th className="p-3">Moyenne /20</th><th className="p-3">Rang</th><th className="p-3">Appréciation</th></tr></thead><tbody className="divide-y divide-border">{reports.results.map((r) => <tr key={r.student.id}><td className="p-3">{r.student.last_name.toUpperCase()} {r.student.first_name}</td><td className="p-3 font-semibold text-primary">{r.average ?? "—"}</td><td className="p-3">{r.rank ?? "—"}</td><td className="p-3">{acquisitionCode(r.average, klass?.section)}</td></tr>)}</tbody></table></div>
       </section>}
     </AppShell>
   );
