@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
+import { RecordEditor } from "@/components/record-editor";
+import { classFields } from "@/lib/school-fields";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/app/classes/")({
@@ -31,7 +33,7 @@ function ClassesPage() {
   });
 
   const createClass = useMutation({
-    mutationFn: async (input: { name: string; level: string; school_year: string }) => {
+    mutationFn: async (input: { name: string; level: string; school_year: string; section: string }) => {
       const user = (await supabase.auth.getUser()).data.user;
       if (!user) throw new Error("Non connecté");
       const { error } = await supabase.from("classes").insert({ ...input, owner_id: user.id });
@@ -52,8 +54,9 @@ function ClassesPage() {
     },
     onSuccess: () => {
       toast.success("Classe supprimée");
-      qc.invalidateQueries({ queryKey: ["classes"] });
+      qc.invalidateQueries();
     },
+    onError: (e: any) => toast.error(e.message),
   });
 
   return (
@@ -75,12 +78,14 @@ function ClassesPage() {
                   name: String(f.get("name") || "").trim(),
                   level: String(f.get("level") || "").trim(),
                   school_year: String(f.get("school_year") || "").trim(),
+                  section: String(f.get("section") || "francophone"),
                 });
               }}
               className="space-y-4"
             >
               <div><Label>Nom de la classe</Label><Input name="name" required placeholder="6ème A" /></div>
               <div><Label>Niveau</Label><Input name="level" placeholder="Collège · 6ème" /></div>
+              <div><Label htmlFor="new-section">Section</Label><select id="new-section" name="section" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="francophone">Francophone</option><option value="anglophone">Anglophone</option></select></div>
               <div><Label>Année scolaire</Label><Input name="school_year" required placeholder="2025-2026" /></div>
             </form>
             <DialogFooter>
@@ -98,12 +103,12 @@ function ClassesPage() {
                 <div className="h-10 w-10 rounded-lg bg-primary-soft text-primary grid place-items-center">
                   <BookOpen className="h-5 w-5" />
                 </div>
-                <button
-                  onClick={() => { if (confirm(`Supprimer la classe ${c.name} ?`)) removeClass.mutate(c.id); }}
-                  className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition"
+                <div><RecordEditor table="classes" record={c} title={`Modifier ${c.name}`} fields={classFields} onSaved={() => { void qc.invalidateQueries(); }} /><Button size="icon" variant="ghost" aria-label={`Supprimer ${c.name}`} title="Supprimer la classe"
+                  onClick={() => { if (confirm(`Supprimer la classe ${c.name} et tous ses élèves, notes, bulletins et paiements ?`)) removeClass.mutate(c.id); }}
+                  className="text-muted-foreground hover:text-destructive transition"
                 >
                   <Trash2 className="h-4 w-4" />
-                </button>
+                </Button></div>
               </div>
               <h3 className="mt-4 font-serif text-xl font-bold">{c.name}</h3>
               <p className="text-sm text-muted-foreground">{c.level || "—"} · {c.school_year}</p>

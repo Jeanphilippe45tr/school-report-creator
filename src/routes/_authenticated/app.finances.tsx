@@ -12,6 +12,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { db, fcfa, uid, useStudents, fullName } from "@/lib/school-data";
 import { PaperFinances } from "@/components/paper-finances";
+import { RecordEditor } from "@/components/record-editor";
+import { useClasses } from "@/lib/school-data";
 import { tuitionBalances } from "@/lib/finance-calculations";
 
 export const Route = createFileRoute("/_authenticated/app/finances")({
@@ -24,6 +26,8 @@ const DEFAULT_FEES = ["Inscription", "1re tranche", "2e tranche", "3e tranche"];
 function Finances() {
   const qc = useQueryClient();
   const [classId, setClassId] = useState("");
+  const { data: classes } = useClasses();
+  const className = classes?.find(c => c.id === classId)?.name ?? "";
   const [year, setYear] = useState("all");
   const { data: students } = useStudents(classId);
   const { data: fees } = useQuery({
@@ -76,7 +80,7 @@ function Finances() {
           <ClassPicker value={classId} onChange={setClassId} />
           {classId && (
             <>
-              <FeeEditor classId={classId} fees={fees ?? []} onChange={refresh} />
+              <FeeEditor key={classId} className={className} classId={classId} fees={fees ?? []} onChange={refresh} />
               <section className="rounded-xl border border-border bg-card overflow-x-auto">
                 <div className="px-5 py-3 border-b border-border flex flex-wrap justify-between gap-2 text-sm">
                   <span className="font-medium">Situation des élèves · Total annuel {fcfa(totalDue)}</span>
@@ -134,29 +138,29 @@ function Stat({ icon: Icon, label, value }: any) {
   );
 }
 
-function FeeEditor({ classId, fees, onChange }: { classId: string; fees: any[]; onChange: () => void }) {
+function FeeEditor({ classId, className, fees, onChange }: { classId: string; className: string; fees: any[]; onChange: () => void }) {
   const [name, setName] = useState(""); const [amount, setAmount] = useState(""); const [due, setDue] = useState("");
   async function add(n = name, a = amount) {
     if (!n || !a) return;
-    const { error } = await db.from("fee_items").insert({ owner_id: await uid(), class_id: classId, name: n, amount: Number(a), due_date: due || null, position: fees.length });
+    const { error } = await db.from("fee_items").insert({ owner_id: await uid(), class_id: classId, name: n.trim(), amount: Number(a), due_date: due || null, position: fees.length });
     if (error) return toast.error(error.message);
     setName(""); setAmount(""); setDue(""); onChange();
   }
-  async function del(id: string) { await db.from("fee_items").delete().eq("id", id); onChange(); }
+  async function del(id: string) { if (!confirm("Supprimer ces frais ? Les paiements déjà reçus seront conservés.")) return; const { error } = await db.from("fee_items").delete().eq("id", id); if (error) return toast.error(error.message); onChange(); }
   return (
     <section className="rounded-xl border border-border bg-card p-5">
-      <h2 className="font-serif text-lg font-bold mb-3">Frais de scolarité de la classe</h2>
+      <h2 className="font-serif text-lg font-bold mb-3">Scolarité · {className}</h2>
       {fees.length === 0 && <p className="text-sm text-muted-foreground mb-3">Ajoutez les tranches (ex. {DEFAULT_FEES.join(", ")}).</p>}
       <ul className="divide-y divide-border mb-4">
         {fees.map((f) => (
           <li key={f.id} className="flex items-center justify-between py-2 text-sm">
             <span className="font-medium">{f.name}{f.due_date && <span className="text-muted-foreground font-normal"> · échéance {f.due_date}</span>}</span>
-            <span className="flex items-center gap-3">{fcfa(f.amount)}<Button size="icon" variant="ghost" onClick={() => del(f.id)}><Trash2 className="h-4 w-4" /></Button></span>
+            <span className="flex items-center gap-3">{fcfa(f.amount)}<RecordEditor table="fee_items" record={f} title={`Modifier ${f.name}`} fields={[{ key: "name", label: "Libellé", required: true }, { key: "amount", label: "Montant (FCFA)", type: "number", required: true, min: 0 }, { key: "due_date", label: "Échéance", type: "date" }]} onSaved={onChange} /><Button size="icon" variant="ghost" aria-label={`Supprimer ${f.name}`} title="Supprimer les frais" onClick={() => del(f.id)}><Trash2 className="h-4 w-4" /></Button></span>
           </li>
         ))}
       </ul>
       <div className="grid sm:grid-cols-4 gap-2 items-end">
-        <div><Label>Libellé</Label><Input value={name} onChange={(e) => setName(e.target.value)} placeholder={DEFAULT_FEES[Math.min(fees.length, 3)]} /></div>
+        <div><Label>Libellé</Label><Input value={name} onChange={(e) => setName(e.target.value)} placeholder={`${DEFAULT_FEES[Math.min(fees.length, 3)]} — ${className}`} /></div>
         <div><Label>Montant (FCFA)</Label><Input type="number" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
         <div><Label>Échéance</Label><Input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></div>
         <Button onClick={() => add()}><Plus className="h-4 w-4 mr-1" />Ajouter</Button>
@@ -188,14 +192,14 @@ function PaymentForm({ student, classId, fees, onDone }: any) {
 function PaymentHistory({ payments, students, fees, onChange }: any) {
   if (!payments.length) return null;
   const st = new Map(students.map((s: any) => [s.id, s])); const fe = new Map(fees.map((f: any) => [f.id, f.name]));
-  async function del(id: string) { if (!confirm("Supprimer ce paiement ?")) return; await db.from("payments").delete().eq("id", id); onChange(); }
+  async function del(id: string) { if (!confirm("Supprimer ce paiement ?")) return; const { error } = await db.from("payments").delete().eq("id", id); if (error) return toast.error(error.message); onChange(); }
   return (
     <section className="rounded-xl border border-border bg-card overflow-x-auto">
       <h2 className="font-serif text-lg font-bold px-5 py-3 border-b border-border">Historique des paiements</h2>
       <table className="w-full text-sm"><tbody className="divide-y divide-border">
         {payments.map((p: any) => (
           <tr key={p.id}><td className="p-3 text-muted-foreground">{p.paid_on}</td><td className="p-3">{fullName(st.get(p.student_id))}</td><td className="p-3">{(fe.get(p.fee_item_id) as string) ?? "—"}</td><td className="p-3 font-medium">{fcfa(p.amount)}</td>
-            <td className="p-3 text-right"><Button size="icon" variant="ghost" onClick={() => del(p.id)}><Trash2 className="h-4 w-4" /></Button></td></tr>
+            <td className="p-3 text-right whitespace-nowrap"><RecordEditor table="payments" record={p} title="Modifier le paiement" fields={[{ key: "amount", label: "Montant (FCFA)", type: "number", min: 1, required: true }, { key: "paid_on", label: "Date", type: "date", required: true }, { key: "fee_item_id", label: "Tranche", options: fees.map((f: any) => ({ value: f.id, label: f.name })) }, { key: "method", label: "Mode de paiement" }, { key: "note", label: "Note" }]} onSaved={onChange} /><Button size="icon" variant="ghost" aria-label="Supprimer le paiement" onClick={() => del(p.id)}><Trash2 className="h-4 w-4" /></Button></td></tr>
         ))}
       </tbody></table>
     </section>
@@ -213,7 +217,7 @@ function Expenses({ onChange }: { onChange: () => void }) {
     if (error) return toast.error(error.message);
     setF({ ...f, label: "", amount: "" }); qc.invalidateQueries({ queryKey: ["expenses"] }); onChange();
   }
-  async function del(id: string) { await db.from("expenses").delete().eq("id", id); qc.invalidateQueries({ queryKey: ["expenses"] }); onChange(); }
+  async function del(id: string) { const { error } = await db.from("expenses").delete().eq("id", id); if (error) return toast.error(error.message); qc.invalidateQueries({ queryKey: ["expenses"] }); onChange(); }
   return (
     <div className="space-y-6">
       <section className="rounded-xl border border-border bg-card p-5 grid sm:grid-cols-5 gap-2 items-end">
@@ -224,7 +228,7 @@ function Expenses({ onChange }: { onChange: () => void }) {
       </section>
       <section className="rounded-xl border border-border bg-card overflow-x-auto">
         {list?.length ? <table className="w-full text-sm"><tbody className="divide-y divide-border">
-          {list.map((e: any) => <tr key={e.id}><td className="p-3 text-muted-foreground">{e.spent_on}</td><td className="p-3 font-medium">{e.label}</td><td className="p-3">{e.category}</td><td className="p-3">{fcfa(e.amount)}</td><td className="p-3 text-right"><Button size="icon" variant="ghost" onClick={() => del(e.id)}><Trash2 className="h-4 w-4" /></Button></td></tr>)}
+          {list.map((e: any) => <tr key={e.id}><td className="p-3 text-muted-foreground">{e.spent_on}</td><td className="p-3 font-medium">{e.label}</td><td className="p-3">{e.category}</td><td className="p-3">{fcfa(e.amount)}</td><td className="p-3 text-right whitespace-nowrap"><RecordEditor table="expenses" record={e} title="Modifier la dépense" fields={[{ key: "label", label: "Libellé", required: true }, { key: "category", label: "Catégorie" }, { key: "amount", label: "Montant", type: "number", required: true, min: 0 }, { key: "spent_on", label: "Date", type: "date", required: true }]} onSaved={onChange} /><Button size="icon" variant="ghost" aria-label="Supprimer la dépense" onClick={() => del(e.id)}><Trash2 className="h-4 w-4" /></Button></td></tr>)}
         </tbody></table> : <p className="p-6 text-sm text-muted-foreground">Aucune dépense enregistrée.</p>}
       </section>
     </div>
