@@ -4,3 +4,7 @@
 - [x] Ajouter les contributions papier en rames ou FCFA et les élèves non à jour.
 - [x] Afficher les restes de scolarité par élève, classe et établissement.
 - [x] Tester les calculs et un encaissement papier.
+- [ ] Ajouter le logo, les grands titres bilingues et les appréciations par section.
+- [ ] Permettre la modification et suppression des informations scolaires et financières.
+- [ ] Afficher les scolarités propres à chaque classe, le papier par élève et les listes par âge.
+- [ ] Tester les règles et les parcours de modification et de téléchargement.

@@ -8,6 +8,13 @@
       "when": 1793790838531,
       "tag": "0000_paper_contributions",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1794375168369,
+      "tag": "0001_school_logo_and_class_section",
+      "breakpoints": true
     }
   ]
 }
