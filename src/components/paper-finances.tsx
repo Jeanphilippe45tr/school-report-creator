@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { db, uid, fcfa, fullName } from "@/lib/school-data";
+import { RecordEditor } from "@/components/record-editor";
 import { paperBalance } from "@/lib/finance-calculations";
 
 export function PaperFinances({ classId, students, onChange }: { classId: string; students: any[]; onChange: () => void }) {
@@ -45,6 +46,11 @@ export function PaperFinances({ classId, students, onChange }: { classId: string
     <section className="border-b border-border pb-5">
       <h2 className="font-serif text-xl font-bold mb-4">Contribution papier de la classe</h2>
       {req && <p className="text-sm mb-4">{req.required_reams} rame(s) par élève · {fcfa(req.unit_price)} par rame · Équivalent par élève : {fcfa(req.required_reams * req.unit_price)}</p>}
+      {req && <Button className="mb-3" variant="outline" onClick={async () => {
+        if (!confirm("Supprimer la demande de papier de cette classe ? Les contributions reçues seront conservées.")) return;
+        const { error } = await db.from("paper_requirements").delete().eq("id", req.id);
+        if (error) return toast.error(error.message); onChange();
+      }}><Trash2 className="size-4" />Supprimer la demande</Button>}
       <div className="grid gap-3 sm:grid-cols-3 items-end">
         <div><Label htmlFor="paper-quantity">Rames demandées par élève</Label><Input id="paper-quantity" type="number" min="1" step="1" value={quantity} onChange={(e) => setQuantity(e.target.value)} /></div>
         <div><Label htmlFor="paper-price">Prix d’une rame (FCFA)</Label><Input id="paper-price" type="number" min="1" value={price} onChange={(e) => setPrice(e.target.value)} /></div>
@@ -61,8 +67,8 @@ export function PaperFinances({ classId, students, onChange }: { classId: string
       <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="bg-muted/50 text-left"><tr><th className="p-3">Élève</th><th className="p-3">Rames remises</th><th className="p-3">Argent versé</th><th className="p-3">Reste</th><th className="p-3">Statut</th><th className="p-3">Contribution</th></tr></thead><tbody className="divide-y divide-border">
         {rows.filter((r) => !onlyMissing || !r.complete).map((r) => <tr key={r.student.id}><td className="p-3 font-medium">{fullName(r.student)}</td><td className="p-3">{r.reams}</td><td className="p-3">{fcfa(r.cash)}</td><td className="p-3 whitespace-nowrap">{r.remaining} rame(s)<br /><span className="text-muted-foreground">{fcfa(r.remainingCash)}</span></td><td className="p-3"><span className={r.complete ? "text-primary" : "text-destructive"}>{r.complete ? "À jour" : r.cash === 0 && r.reams === 0 ? "Non fourni" : "Partiel"}</span></td><td className="p-2"><PaperReceiptForm student={r.student} classId={classId} price={Number(req.unit_price)} onChange={onChange} /></td></tr>)}
       </tbody></table>{!students.length && <p className="py-4 text-muted-foreground">Aucun élève dans cette classe.</p>}</div>
-      {receipts.length > 0 && <section className="border-t border-border pt-5"><h3 className="font-serif text-lg font-bold mb-3">Historique du papier</h3><div className="overflow-x-auto"><table className="w-full text-sm"><tbody className="divide-y divide-border">{receipts.map((r: any) => <tr key={r.id}><td className="p-3">{r.received_on}</td><td className="p-3">{fullName(students.find((s) => s.id === r.student_id))}</td><td className="p-3">{r.kind === "cash" ? fcfa(r.amount) : `${r.reams} rame(s)`}</td><td className="p-3 text-right"><Button size="icon" variant="ghost" aria-label="Supprimer la contribution" onClick={() => remove(r.id)}><Trash2 className="size-4" /></Button></td></tr>)}</tbody></table></div></section>}
     </>}
+      {receipts.length > 0 && <section className="border-t border-border pt-5"><h3 className="font-serif text-lg font-bold mb-3">Historique du papier</h3><div className="overflow-x-auto"><table className="w-full text-sm"><tbody className="divide-y divide-border">{receipts.map((r: any) => <tr key={r.id}><td className="p-3">{r.received_on}</td><td className="p-3">{fullName(students.find((s) => s.id === r.student_id))}</td><td className="p-3">{r.kind === "cash" ? fcfa(r.amount) : `${r.reams} rame(s)`}</td><td className="p-3 text-right whitespace-nowrap"><RecordEditor table="paper_contributions" record={r} title="Modifier la contribution papier" fields={[{ key: r.kind === "cash" ? "amount" : "reams", label: r.kind === "cash" ? "Montant (FCFA)" : "Rames remises", type: "number", min: 1, required: true, step: r.kind === "cash" ? "any" : "1" }, { key: "received_on", label: "Date", type: "date", required: true }]} onSaved={onChange} /><Button size="icon" variant="ghost" aria-label="Supprimer la contribution" onClick={() => remove(r.id)}><Trash2 className="size-4" /></Button></td></tr>)}</tbody></table></div></section>}
   </div>;
 }
 function PaperStat({ label, value }: { label: string; value: string }) { return <div className="border border-border rounded-lg p-4"><p className="text-sm text-muted-foreground">{label}</p><p className="text-2xl font-serif font-bold mt-2">{value}</p></div>; }

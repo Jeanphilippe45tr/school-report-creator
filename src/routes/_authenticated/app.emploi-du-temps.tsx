@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
+import { RecordEditor } from "@/components/record-editor";
 import { db, uid } from "@/lib/school-data";
 
 export const Route = createFileRoute("/_authenticated/app/emploi-du-temps")({
@@ -34,7 +35,7 @@ function Timetable() {
     if (error) return toast.error(error.message);
     refresh();
   }
-  async function del(id: string) { await db.from("timetable_slots").delete().eq("id", id); refresh(); }
+  async function del(id: string) { if (!confirm("Supprimer ce cours ?")) return; const { error } = await db.from("timetable_slots").delete().eq("id", id); if (error) return toast.error(error.message); refresh(); }
   const subj = new Map((subjects ?? []).map((s: any) => [s.id, s.name]));
 
   return (
@@ -58,7 +59,7 @@ function Timetable() {
                 <div className="p-2 space-y-2 min-h-24">
                   {slots?.filter((s: any) => s.day === i + 1).map((s: any) => (
                     <div key={s.id} className="rounded-md bg-primary-soft p-2 text-xs relative group">
-                      <button onClick={() => del(s.id)} className="absolute top-1 right-1 opacity-0 group-hover:opacity-100" aria-label="Supprimer"><X className="h-3 w-3" /></button>
+                      <div className="flex justify-end"><RecordEditor table="timetable_slots" record={s} title="Modifier le cours" fields={[{ key: "day", label: "Jour", required: true, type: "number", options: DAYS.map((d, i) => ({ value: String(i + 1), label: d })) }, { key: "start_time", label: "Début", type: "time", required: true }, { key: "end_time", label: "Fin", type: "time", required: true }, { key: "subject_id", label: "Matière", required: true, options: (subjects ?? []).map(su => ({ value: su.id, label: su.name })) }, { key: "teacher", label: "Enseignant" }, { key: "room", label: "Salle" }]} onSaved={refresh} /><Button size="icon" variant="ghost" onClick={() => del(s.id)} aria-label="Supprimer le cours"><X className="size-3" /></Button></div>
                       <div className="font-semibold">{s.start_time.slice(0, 5)} – {s.end_time.slice(0, 5)}</div>
                       <div className="text-foreground">{(subj.get(s.subject_id) as string) ?? s.label ?? "—"}</div>
                       {(s.teacher || s.room) && <div className="text-muted-foreground">{[s.teacher, s.room].filter(Boolean).join(" · ")}</div>}
