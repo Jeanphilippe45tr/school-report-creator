@@ -14,6 +14,7 @@ import { acquisitionCode } from "@/lib/school-presentation";
 import { computeAverage, mention, appreciationFor } from "@/lib/grading";
 
 export const Route = createFileRoute("/_authenticated/app/bulletins/new")({
+  head: () => ({ meta: [{"title": "Bulletin manuel — CampusManager"}, {"name": "description", "content": "Créez un bulletin scolaire avec les notes et observations de votre élève."}, {"property": "og:title", "content": "Bulletin manuel — CampusManager"}, {"property": "og:description", "content": "Créez un bulletin scolaire avec les notes et observations de votre élève."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary_large_image"}] }),
   component: NewBulletin,
 });
 

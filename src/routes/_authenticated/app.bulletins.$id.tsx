@@ -12,6 +12,7 @@ import { computeAverage } from "@/lib/grading";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/app/bulletins/$id")({
+  head: () => ({ meta: [{"title": "Consulter un bulletin — CampusManager"}, {"name": "description", "content": "Consultez, corrigez et téléchargez le bulletin de votre élève."}, {"property": "og:title", "content": "Consulter un bulletin — CampusManager"}, {"property": "og:description", "content": "Consultez, corrigez et téléchargez le bulletin de votre élève."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary_large_image"}] }),
   component: BulletinView,
 });
 

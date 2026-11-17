@@ -15,7 +15,7 @@ import { RecordEditor } from "@/components/record-editor";
 import { db, uid, useStudents, fullName } from "@/lib/school-data";
 
 export const Route = createFileRoute("/_authenticated/app/vie-scolaire")({
-  head: () => ({ meta: [{ title: "Absences & discipline — CampusManager" }] }),
+  head: () => ({ meta: [{"title": "Absences et discipline — CampusManager"}, {"name": "description", "content": "Suivez les absences, retards et sanctions des élèves."}, {"property": "og:title", "content": "Absences et discipline — CampusManager"}, {"property": "og:description", "content": "Suivez les absences, retards et sanctions des élèves."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary_large_image"}] }),
   component: VieScolaire,
 });
 

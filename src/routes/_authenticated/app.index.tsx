@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/app/")({
+  head: () => ({ meta: [{"title": "Tableau de bord — CampusManager"}, {"name": "description", "content": "Vue d’ensemble des classes, élèves et bulletins de votre établissement."}, {"property": "og:title", "content": "Tableau de bord — CampusManager"}, {"property": "og:description", "content": "Vue d’ensemble des classes, élèves et bulletins de votre établissement."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary_large_image"}] }),
   component: Dashboard,
 });
 

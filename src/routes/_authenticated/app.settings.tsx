@@ -12,6 +12,7 @@ import { DEFAULT_SCHOOL_NAME } from "@/lib/school-presentation";
 import { TemplateScanCard } from "@/components/template-scan-card";
 
 export const Route = createFileRoute("/_authenticated/app/settings")({
+  head: () => ({ meta: [{"title": "Établissement — CampusManager"}, {"name": "description", "content": "Identité, logo et personnalisation des bulletins de votre établissement."}, {"property": "og:title", "content": "Établissement — CampusManager"}, {"property": "og:description", "content": "Identité, logo et personnalisation des bulletins de votre établissement."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary_large_image"}] }),
   component: SettingsPage,
 });
 
@@ -22,8 +23,9 @@ function SettingsPage() {
     queryFn: async () => {
       const user = (await supabase.auth.getUser()).data.user;
       if (!user) throw new Error("Veuillez vous reconnecter.");
-      const { data } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
-      return data ?? { id: user.id };
+      const { data, error } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
+      if (error) throw error;
+      return data ?? { id: user.id, school_name: DEFAULT_SCHOOL_NAME };
     },
   });
 

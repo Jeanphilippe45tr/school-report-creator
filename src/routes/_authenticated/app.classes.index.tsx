@@ -13,6 +13,7 @@ import { classFields } from "@/lib/school-fields";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/app/classes/")({
+  head: () => ({ meta: [{"title": "Classes et élèves — CampusManager"}, {"name": "description", "content": "Gérez les classes, sections et élèves de votre établissement."}, {"property": "og:title", "content": "Classes et élèves — CampusManager"}, {"property": "og:description", "content": "Gérez les classes, sections et élèves de votre établissement."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary_large_image"}] }),
   component: ClassesPage,
 });
 

@@ -16,6 +16,7 @@ import { studentAge, ageOrdered } from "@/lib/school-presentation";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/app/classes/$classId")({
+  head: () => ({ meta: [{"title": "Détail de classe — CampusManager"}, {"name": "description", "content": "Informations des élèves, liste par âge, matières et section de la classe."}, {"property": "og:title", "content": "Détail de classe — CampusManager"}, {"property": "og:description", "content": "Informations des élèves, liste par âge, matières et section de la classe."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary_large_image"}] }),
   component: ClassDetail,
 });
 

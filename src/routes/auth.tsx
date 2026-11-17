@@ -11,7 +11,7 @@ import { lovable } from "@/integrations/lovable";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/auth")({
-  head: () => ({ meta: [{ title: "Connexion — CampusManager" }] }),
+  head: () => ({ meta: [{"title": "Connexion — CampusManager"}, {"name": "description", "content": "Connectez-vous à votre espace de gestion scolaire."}, {"property": "og:title", "content": "Connexion — CampusManager"}, {"property": "og:description", "content": "Connectez-vous à votre espace de gestion scolaire."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary_large_image"}] }),
   component: AuthPage,
 });
 

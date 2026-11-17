@@ -16,6 +16,7 @@ export function RecordEditor({ table, record, title, fields, onSaved }: { table:
     event.preventDefault(); setBusy(true);
     try {
       const updates = Object.fromEntries(fields.map(f => [f.key, values[f.key] === "" ? null : f.type === "number" ? Number(values[f.key]) : values[f.key]?.trim()]));
+      if (table === "timetable_slots" && String(updates.end_time) <= String(updates.start_time)) throw new Error("L’heure de fin doit être après le début.");
       const { error } = await db.from(table).update(updates).eq("id", record.id);
       if (error) throw error;
       setOpen(false); onSaved(); toast.success("Modifications enregistrées");

@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { mention } from "@/lib/grading";
 
 export const Route = createFileRoute("/_authenticated/app/bulletins/")({
+  head: () => ({ meta: [{"title": "Bulletins — CampusManager"}, {"name": "description", "content": "Retrouvez les bulletins scolaires et leurs résultats."}, {"property": "og:title", "content": "Bulletins — CampusManager"}, {"property": "og:description", "content": "Retrouvez les bulletins scolaires et leurs résultats."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary_large_image"}] }),
   component: BulletinsList,
 });
 

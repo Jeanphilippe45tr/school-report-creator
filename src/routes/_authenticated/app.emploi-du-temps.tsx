@@ -14,7 +14,7 @@ import { RecordEditor } from "@/components/record-editor";
 import { db, uid } from "@/lib/school-data";
 
 export const Route = createFileRoute("/_authenticated/app/emploi-du-temps")({
-  head: () => ({ meta: [{ title: "Emploi du temps — CampusManager" }] }),
+  head: () => ({ meta: [{"title": "Emploi du temps — CampusManager"}, {"name": "description", "content": "Horaires, enseignants et matières de chaque classe."}, {"property": "og:title", "content": "Emploi du temps — CampusManager"}, {"property": "og:description", "content": "Horaires, enseignants et matières de chaque classe."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary_large_image"}] }),
   component: Timetable,
 });
 
