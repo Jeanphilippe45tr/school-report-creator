@@ -8,3 +8,7 @@
 - [x] Permettre la modification et suppression des informations scolaires et financières.
 - [x] Afficher les scolarités propres à chaque classe, le papier par élève et les listes par âge.
 - [x] Tester les règles et les parcours de modification et de téléchargement.
+- [ ] Ajouter les trois groupes de matières francophones et anglophones.
+- [ ] Mettre les informations élève et la moyenne trimestrielle en gras sur les bulletins.
+- [ ] Vérifier le logo et le bulletin annuel à trois trimestres.
+- [ ] Tester les groupes, les calculs annuels et le téléchargement PDF.

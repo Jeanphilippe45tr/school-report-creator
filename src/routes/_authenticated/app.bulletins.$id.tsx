@@ -35,7 +35,7 @@ function BulletinView() {
         .select("*, students(*), classes(*)").eq("id", id).single();
       if (error) throw error;
       const { data: grades } = await supabase.from("grades")
-        .select("*, subjects(name, coefficient)")
+        .select("*, subjects(name, coefficient, subject_group)")
         .eq("report_card_id", id);
       const user = (await supabase.auth.getUser()).data.user;
       if (!user) throw new Error("Veuillez vous reconnecter.");
@@ -61,6 +61,7 @@ function BulletinView() {
       reportCard: data.rc,
       grades: data.grades.map((g: any) => ({
         subject: g.subjects?.name ?? "—",
+        subjectGroup: g.subjects?.subject_group,
         coefficient: Number(g.coefficient || g.subjects?.coefficient || 1),
         score: g.score,
         appreciation: acquisitionCode(g.score, data.rc.classes.section),
@@ -103,11 +104,11 @@ function BulletinView() {
             <div>
               <div className="text-xs uppercase tracking-wider text-muted-foreground">Élève</div>
               <div className="font-semibold text-lg">{rc.students.last_name.toUpperCase()} {rc.students.first_name}</div>
-              <div className="text-sm text-muted-foreground">
+              <div className="text-sm font-semibold text-foreground">
                 {rc.students.matricule && `Matricule: ${rc.students.matricule}`}
                 {rc.students.gender && ` · Sexe: ${rc.students.gender}`}
               </div>
-              {rc.students.birth_date && <div className="text-sm text-muted-foreground">Né(e) le {rc.students.birth_date}{rc.students.birth_place ? ` à ${rc.students.birth_place}` : ""}</div>}
+              {rc.students.birth_date && <div className="text-sm font-semibold text-foreground">Né(e) le {rc.students.birth_date}{rc.students.birth_place ? ` à ${rc.students.birth_place}` : ""}</div>}
             </div>
             <div>
               <div className="text-xs uppercase tracking-wider text-muted-foreground">Classe</div>

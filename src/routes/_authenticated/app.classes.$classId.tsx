@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { ArrowLeft, Plus, UserPlus, Trash2, GraduationCap } from "lucide-react";
+import { ArrowLeft, Plus, UserPlus, Trash2, GraduationCap, ListPlus } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,7 @@ import { RecordEditor } from "@/components/record-editor";
 import { classFields, studentFields, subjectFields } from "@/lib/school-fields";
 import { studentAge, ageOrdered } from "@/lib/school-presentation";
 import { toast } from "sonner";
+import { DEFAULT_SUBJECTS, groupSubjects, normalizeSubjectName } from "@/lib/subject-groups";
 
 export const Route = createFileRoute("/_authenticated/app/classes/$classId")({
   head: () => ({ meta: [{"title": "Détail de classe — CampusManager"}, {"name": "description", "content": "Informations des élèves, liste par âge, matières et section de la classe."}, {"property": "og:title", "content": "Détail de classe — CampusManager"}, {"property": "og:description", "content": "Informations des élèves, liste par âge, matières et section de la classe."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary_large_image"}] }),
@@ -90,7 +91,27 @@ function ClassDetail() {
     onError: (e: any) => toast.error(e.message),
   });
 
+  const addDefaultSubjects = useMutation({
+    mutationFn: async () => {
+      if (!klass) throw new Error("Classe introuvable.");
+      const user = (await supabase.auth.getUser()).data.user;
+      if (!user) throw new Error("Veuillez vous reconnecter.");
+      const section = klass.section === "anglophone" ? "anglophone" : "francophone";
+      const existing = new Set((subjects ?? []).map((s) => normalizeSubjectName(s.name)));
+      const rows = DEFAULT_SUBJECTS[section].filter((s) => !existing.has(normalizeSubjectName(s.name)))
+        .map((s) => ({ name: s.name, subject_group: s.group, coefficient: 1, class_id: classId, owner_id: user.id }));
+      if (rows.length) {
+        const { error } = await supabase.from("subjects").insert(rows);
+        if (error) throw error;
+      }
+      return rows.length;
+    },
+    onSuccess: (count) => { toast.success(count ? `${count} matière(s) ajoutée(s)` : "Toutes les matières de la section sont déjà présentes"); qc.invalidateQueries({ queryKey: ["subjects", classId] }); },
+    onError: (e: any) => toast.error(e.message),
+  });
+
   const listed = (sort === "name" ? students ?? [] : ageOrdered(students ?? [], sort === "asc" ? "asc" : "desc")).filter(s => ageFilter === "" || studentAge(s.birth_date) === Number(ageFilter));
+  const subjectGroups = groupSubjects(subjects ?? [], klass?.section === "anglophone" ? "anglophone" : "francophone");
   return (
     <AppShell title={klass?.name ?? "Classe"}>
       <Link to="/app/classes" className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-4">
@@ -203,42 +224,55 @@ function ClassDetail() {
         </TabsContent>
 
         <TabsContent value="subjects">
-          <div className="flex justify-end mb-4">
-            <Dialog open={subjectOpen} onOpenChange={setSubjectOpen}>
-              <DialogTrigger asChild><Button><Plus className="h-4 w-4 mr-1.5" />Ajouter une matière</Button></DialogTrigger>
-              <DialogContent>
-                <DialogHeader><DialogTitle>Nouvelle matière</DialogTitle></DialogHeader>
-                <form id="new-subj-form" className="space-y-3" onSubmit={(e) => {
-                  e.preventDefault();
-                  const f = new FormData(e.currentTarget);
-                  addSubject.mutate({
-                    name: String(f.get("name") || "").trim(),
-                    coefficient: Number(f.get("coefficient") || 1),
-                  });
-                }}>
-                  <div><Label>Nom de la matière</Label><Input name="name" required placeholder="Mathématiques" /></div>
-                  <div><Label>Coefficient</Label><Input name="coefficient" type="number" step="0.5" min="0.5" defaultValue="1" required /></div>
-                </form>
-                <DialogFooter><Button form="new-subj-form" type="submit" disabled={addSubject.isPending}>Ajouter</Button></DialogFooter>
-              </DialogContent>
-            </Dialog>
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <p className="text-sm text-muted-foreground">Les matières sont présentées dans le même ordre sur les bulletins.</p>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" onClick={() => addDefaultSubjects.mutate()} disabled={!klass || addDefaultSubjects.isPending}><ListPlus className="h-4 w-4 mr-1.5" />Ajouter les matières de la section</Button>
+              <Dialog open={subjectOpen} onOpenChange={setSubjectOpen}>
+                <DialogTrigger asChild><Button><Plus className="h-4 w-4 mr-1.5" />Ajouter une matière</Button></DialogTrigger>
+                <DialogContent>
+                  <DialogHeader><DialogTitle>Nouvelle matière</DialogTitle></DialogHeader>
+                  <form id="new-subj-form" className="space-y-3" onSubmit={(e) => {
+                    e.preventDefault();
+                    const f = new FormData(e.currentTarget);
+                    addSubject.mutate({
+                      name: String(f.get("name") || "").trim(),
+                      coefficient: Number(f.get("coefficient") || 1),
+                      subject_group: String(f.get("subject_group") || "general"),
+                    });
+                  }}>
+                    <div><Label>Nom de la matière</Label><Input name="name" required placeholder="Mathématiques" /></div>
+                    <div><Label>Coefficient</Label><Input name="coefficient" type="number" step="0.5" min="0.5" defaultValue="1" required /></div>
+                    <div><Label>Groupe</Label><Select name="subject_group" defaultValue="scientific"><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="scientific">Groupe 1 · Matières scientifiques</SelectItem><SelectItem value="literary">Groupe 2 · Matières littéraires</SelectItem><SelectItem value="general">Groupe 3 · Formation générale</SelectItem></SelectContent></Select></div>
+                  </form>
+                  <DialogFooter><Button form="new-subj-form" type="submit" disabled={addSubject.isPending}>Ajouter</Button></DialogFooter>
+                </DialogContent>
+              </Dialog>
+            </div>
           </div>
           {subjects?.length ? (
-            <div className="rounded-xl border border-border bg-card divide-y divide-border">
-              {subjects.map((s: any) => (
-                <div key={s.id} className="flex items-center justify-between p-4">
-                  <div>
-                    <div className="font-medium">{s.name}</div>
-                    <div className="text-sm text-muted-foreground">Coefficient {s.coefficient}</div>
+            <div className="space-y-4">
+              {subjectGroups.map((group) => group.subjects.length > 0 && (
+                <section key={group.value} className="rounded-xl border border-border bg-card overflow-hidden">
+                  <h3 className="px-4 py-3 bg-primary-soft text-primary font-semibold text-sm">{group.label} <span className="font-normal">({group.subjects.length})</span></h3>
+                  <div className="divide-y divide-border">
+                    {group.subjects.map((s: any) => (
+                      <div key={s.id} className="flex items-center justify-between gap-3 p-4">
+                        <div>
+                          <div className="font-medium">{s.name}</div>
+                          <div className="text-sm text-muted-foreground">Coefficient {s.coefficient}</div>
+                        </div>
+                        <div className="flex shrink-0"><RecordEditor table="subjects" record={s} title={`Modifier ${s.name}`} fields={subjectFields} onSaved={refresh} /><Button size="icon" variant="ghost" aria-label={`Supprimer ${s.name}`} title="Supprimer la matière" onClick={() => { if (confirm("Supprimer cette matière et toutes ses notes ?")) removeSubject.mutate(s.id); }} className="text-muted-foreground hover:text-destructive">
+                          <Trash2 className="h-4 w-4" />
+                        </Button></div>
+                      </div>
+                    ))}
                   </div>
-                  <div><RecordEditor table="subjects" record={s} title={`Modifier ${s.name}`} fields={subjectFields} onSaved={refresh} /><Button size="icon" variant="ghost" aria-label={`Supprimer ${s.name}`} title="Supprimer la matière" onClick={() => { if (confirm("Supprimer cette matière ?")) removeSubject.mutate(s.id); }} className="text-muted-foreground hover:text-destructive">
-                    <Trash2 className="h-4 w-4" />
-                  </Button></div>
-                </div>
+                </section>
               ))}
             </div>
           ) : (
-            <div className="rounded-xl border border-dashed p-10 text-center text-muted-foreground">Ajoutez les matières enseignées dans cette classe.</div>
+            <div className="rounded-xl border border-dashed p-10 text-center text-muted-foreground">Ajoutez les matières enseignées dans cette classe, seules ou avec la liste complète de la section.</div>
           )}
         </TabsContent>
       </Tabs>

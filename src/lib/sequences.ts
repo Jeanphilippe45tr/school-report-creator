@@ -1,4 +1,5 @@
 import { acquisitionCode } from "./school-presentation";
+import { getSubjectGroup, type SubjectGroup } from "./subject-groups";
 
 export type Period = "T1" | "T2" | "T3" | "ANNUEL";
 export const PERIODS: { value: Period; label: string }[] = [
@@ -11,7 +12,7 @@ export const SEQUENCES = [1, 2, 3, 4, 5, 6] as const;
 export const seqLabel = (n: number) => `${n}${n === 1 ? "re" : "e"} Séquence`;
 export const termSeqs = (t: 1 | 2 | 3) => [t * 2 - 1, t * 2] as const;
 
-export type Subject = { id: string; name: string; coefficient: number };
+export type Subject = { id: string; name: string; coefficient: number; subject_group?: string | null };
 export type StudentLite = { id: string; first_name: string; last_name: string; matricule?: string | null; birth_date?: string | null; birth_place?: string | null; gender?: string | null };
 export type SeqGrade = { student_id: string; subject_id: string; sequence: number; score: number | null };
 
@@ -22,7 +23,7 @@ const mean = (xs: (number | null | undefined)[]) => {
 };
 
 export type SubjectLine = {
-  subject: string; coefficient: number;
+  subject: string; coefficient: number; group: SubjectGroup;
   cols: (number | null)[]; // seqA, seqB  OR  T1, T2, T3
   average: number | null; total: number | null; rank: number | null; appreciation: string;
 };
@@ -61,7 +62,7 @@ export function computeResults(period: Period, students: StudentLite[], subjects
         avg = mean(cols);
       }
       const coef = Number(su.coefficient || 1);
-      return { subject: su.name, subjectId: su.id, coefficient: coef, cols, average: avg, total: avg != null ? r2(avg * coef) : null };
+      return { subject: su.name, subjectId: su.id, coefficient: coef, group: getSubjectGroup(su, section === "anglophone" ? "anglophone" : "francophone"), cols, average: avg, total: avg != null ? r2(avg * coef) : null };
     });
     const valid = lines.filter((l) => l.average != null);
     const totalCoef = valid.reduce((s, l) => s + l.coefficient, 0);
@@ -85,7 +86,7 @@ export function computeResults(period: Period, students: StudentLite[], subjects
     ...r,
     rank: genRanks.get(r.student.id) ?? null,
     lines: r.lines.map((l) => ({
-      subject: l.subject, coefficient: l.coefficient, cols: l.cols, average: l.average, total: l.total,
+      subject: l.subject, coefficient: l.coefficient, group: l.group, cols: l.cols, average: l.average, total: l.total,
       rank: subjRanks.get(l.subjectId)?.get(r.student.id) ?? null,
       appreciation: l.average != null ? acquisitionCode(l.average, section) : "",
     })),

@@ -5,6 +5,7 @@ import { drawSchoolHeader } from "./pdf-school-header";
 import { acquisitionCode } from "./school-presentation";
 import { normalizeTemplate, hexToRgb } from "./bulletin-template";
 import { PERIODS, termSeqs, type Period, type StudentResult } from "./sequences";
+import { SUBJECT_GROUPS, subjectGroupLabel } from "./subject-groups";
 
 type Profile = { school_name?: string | null; school_logo?: string | null; school_address?: string | null; city?: string | null; country?: string | null; bulletin_template?: any };
 type Klass = { name: string; level?: string | null; section?: string | null };
@@ -38,7 +39,7 @@ export function generateSequenceBulletins(opts: {
     doc.rect(M, y, W - M * 2, 18);
     doc.setFontSize(8.5);
     const s = r.student;
-    const kv = (k: string, v: string, x: number, yy: number) => { doc.setFont("helvetica", "bold"); doc.text(k, x, yy); doc.setFont("helvetica", "normal"); doc.text(v, x + doc.getTextWidth(k) + 1.5, yy); };
+    const kv = (k: string, v: string, x: number, yy: number) => { doc.setFont("helvetica", "bold"); doc.text(k, x, yy); doc.text(v, x + doc.getTextWidth(k) + 1.5, yy); };
     kv("Nom et prénoms / Name:", `${s.last_name.toUpperCase()} ${s.first_name}`, M + 3, y + 5);
     kv("Classe / Class:", `${opts.klass.name}${opts.klass.level ? ` (${opts.klass.level})` : ""}`, W / 2 + 15, y + 5);
     kv("Né(e) le / Born on:", `${s.birth_date ?? "—"}${s.birth_place ? ` à ${s.birth_place}` : ""}`, M + 3, y + 10);
@@ -50,8 +51,16 @@ export function generateSequenceBulletins(opts: {
     const head = annual
       ? ["Matières / Subjects", "Coef", "Trim. 1", "Trim. 2", "Trim. 3", "Moy. /20", "Total", "Rang", "Appréciation"]
       : ["Matières / Subjects", "Coef", `Séq. ${termSeqs(Number(opts.period[1]) as 1)[0]}`, `Séq. ${termSeqs(Number(opts.period[1]) as 1)[1]}`, "Moy. /20", "Total", "Rang", "Appréciation"];
-    const body = r.lines.map((l) => [l.subject, String(l.coefficient), ...l.cols.map(f), f(l.average), f(l.total), l.rank ? `${l.rank}e` : "—", acquisitionCode(l.average, opts.klass.section ?? "francophone")]);
     const nCols = head.length;
+    const section = opts.klass.section === "anglophone" ? "anglophone" : "francophone";
+    const body: any[] = SUBJECT_GROUPS.flatMap((group) => {
+      const lines = r.lines.filter((l) => l.group === group.value);
+      if (!lines.length) return [];
+      return [
+        [{ content: subjectGroupLabel(group.value, section), colSpan: nCols, styles: { fillColor: [235, 240, 236], textColor: P, fontStyle: "bold", fontSize: 8.5 } }],
+        ...lines.map((l) => [l.subject, String(l.coefficient), ...l.cols.map(f), f(l.average), f(l.total), l.rank ? `${l.rank}e` : "—", acquisitionCode(l.average, section)]),
+      ];
+    });
     const foot = [["TOTAL", String(r.totalCoef), ...Array(nCols - 5).fill(""), r.totalPoints.toFixed(2), "", ""].slice(0, nCols)];
     foot[0][nCols - 4] = f(r.average);
 
@@ -72,12 +81,12 @@ export function generateSequenceBulletins(opts: {
     doc.setDrawColor(150); doc.rect(M, y, boxW, 30); doc.rect(M + boxW + 4, y, boxW, 30);
     doc.setFontSize(8.5);
     let ly = y + 5;
-    const line = (k: string, v: string, x: number) => { doc.setFont("helvetica", "bold"); doc.text(k, x + 3, ly); doc.setFont("helvetica", "normal"); doc.text(v, x + boxW - 3, ly, { align: "right" }); };
+    const line = (k: string, v: string, x: number, boldValue = false) => { doc.setFont("helvetica", "bold"); doc.text(k, x + 3, ly); doc.setFont("helvetica", boldValue ? "bold" : "normal"); doc.text(v, x + boxW - 3, ly, { align: "right" }); };
     if (annual && r.termAverages) {
       line("Moy. Trim. 1 / 2 / 3:", r.termAverages.map(f).join(" / "), M); ly += 5;
     }
     doc.setTextColor(P[0], P[1], P[2]);
-    line(annual ? "MOYENNE ANNUELLE:" : "MOYENNE TRIMESTRIELLE:", `${f(r.average)} / 20`, M); ly += 5;
+    line(annual ? "MOYENNE ANNUELLE:" : "MOYENNE TRIMESTRIELLE:", `${f(r.average)} / 20`, M, true); ly += 5;
     doc.setTextColor(20);
     line("Rang / Rank:", r.rank ? `${r.rank}e / ${size}` : "—", M); ly += 5;
     line("Appréciation:", acquisitionCode(r.average, opts.klass.section ?? "francophone"), M); ly += 5;

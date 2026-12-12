@@ -11,6 +11,7 @@ export function drawSchoolHeader(doc: jsPDF, profile: SchoolIdentity, period: st
     doc.setFont("helvetica", i === 1 ? "italic" : "bold");
     doc.text(line, side ? W - M - 36 : M + 36, 10 + i * 4, { align: "center", maxWidth: 72 });
   }));
+  // The logo is reserved in the centre, between the French and English official headings.
   if (profile.school_logo?.startsWith("data:image/")) {
     const dimensions = doc.getImageProperties(profile.school_logo);
     const scale = Math.min(22 / dimensions.width, 22 / dimensions.height);

@@ -664,6 +664,7 @@ export type Database = {
           id: string
           name: string
           owner_id: string
+          subject_group: string
         }
         ComputedFields: never
         Insert: {
@@ -673,6 +674,7 @@ export type Database = {
           id?: string
           name: string
           owner_id: string
+          subject_group?: string
         }
         Update: {
           class_id?: string
@@ -681,6 +683,7 @@ export type Database = {
           id?: string
           name?: string
           owner_id?: string
+          subject_group?: string
         }
         Relationships: [
           {

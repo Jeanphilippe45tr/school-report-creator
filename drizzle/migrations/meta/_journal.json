@@ -15,6 +15,13 @@
       "when": 1794375168369,
       "tag": "0001_school_logo_and_class_section",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797105926333,
+      "tag": "0002_add_subject_groups",
+      "breakpoints": true
     }
   ]
 }

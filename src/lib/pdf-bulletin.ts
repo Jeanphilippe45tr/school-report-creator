@@ -3,6 +3,7 @@ import autoTable from "jspdf-autotable";
 import { acquisitionCode } from "./school-presentation";
 import { drawSchoolHeader } from "./pdf-school-header";
 import { normalizeTemplate, hexToRgb, type ColumnKey } from "./bulletin-template";
+import { getSubjectGroup, SUBJECT_GROUPS, subjectGroupLabel } from "./subject-groups";
 
 type Profile = {
   school_name?: string | null;
@@ -22,7 +23,7 @@ type ReportCard = {
   term: string; school_year: string; general_average: number | null; rank: number | null; class_size: number | null;
   appreciation?: string | null; head_teacher_note?: string | null; principal_note?: string | null;
 };
-type GradeRow = { subject: string; coefficient: number; score: number | null; appreciation?: string | null };
+type GradeRow = { subject: string; subjectGroup?: string | null; coefficient: number; score: number | null; appreciation?: string | null };
 
 export function generateBulletinPdf(opts: {
   profile: Profile; student: Student; klass: Klass; reportCard: ReportCard; grades: GradeRow[];
@@ -42,7 +43,7 @@ export function generateBulletinPdf(opts: {
   doc.setFontSize(9);
   doc.setFont("helvetica", "bold");
   doc.text("ÉLÈVE", M + 4, y + 6);
-  doc.setFont("helvetica", "normal");
+  doc.setFont("helvetica", "bold");
   doc.setFontSize(11);
   doc.text(`${opts.student.last_name.toUpperCase()} ${opts.student.first_name}`, M + 4, y + 13);
   doc.setFontSize(9);
@@ -56,7 +57,7 @@ export function generateBulletinPdf(opts: {
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9);
   doc.text("CLASSE", pageWidth / 2 + 10, y + 6);
-  doc.setFont("helvetica", "normal");
+  doc.setFont("helvetica", "bold");
   doc.setFontSize(11);
   doc.text(opts.klass.name, pageWidth / 2 + 10, y + 13);
   doc.setFontSize(9);
@@ -91,7 +92,14 @@ export function generateBulletinPdf(opts: {
   autoTable(doc, {
     startY: y,
     head: [cols.map((c) => c.label)],
-    body: opts.grades.map((g) => cols.map((c) => cell(g, c.key))),
+    body: SUBJECT_GROUPS.flatMap((group) => {
+      const rows = opts.grades.filter((g) => getSubjectGroup({ name: g.subject, subject_group: g.subjectGroup }, opts.klass.section === "anglophone" ? "anglophone" : "francophone") === group.value);
+      if (!rows.length) return [];
+      return [
+        [{ content: subjectGroupLabel(group.value, opts.klass.section === "anglophone" ? "anglophone" : "francophone"), colSpan: cols.length, styles: { fillColor: [235, 240, 236], textColor: P, fontStyle: "bold", fontSize: 9 } }],
+        ...rows.map((g) => cols.map((c) => cell(g, c.key))),
+      ];
+    }),
     foot: [cols.map((c, i) => footCell(c.key, i))],
     theme: "grid",
     headStyles: { fillColor: P, textColor: 255, fontStyle: "bold", fontSize: 10 },
