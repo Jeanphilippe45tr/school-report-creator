@@ -27,6 +27,7 @@ export type Database = {
           reason: string | null
           student_id: string
         }
+        ComputedFields: never
         Insert: {
           class_id: string
           created_at?: string
@@ -78,6 +79,7 @@ export type Database = {
           school_year: string
           section: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -109,6 +111,7 @@ export type Database = {
           owner_id: string
           student_id: string
         }
+        ComputedFields: never
         Insert: {
           class_id: string
           created_at?: string
@@ -156,6 +159,7 @@ export type Database = {
           owner_id: string
           spent_on: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           category?: string | null
@@ -187,6 +191,7 @@ export type Database = {
           owner_id: string
           position: number
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           class_id: string
@@ -228,6 +233,7 @@ export type Database = {
           subject_id: string
           teacher_comment: string | null
         }
+        ComputedFields: never
         Insert: {
           coefficient?: number
           created_at?: string
@@ -278,6 +284,7 @@ export type Database = {
           student_id: string
           unit_price: number
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           class_id: string
@@ -328,6 +335,7 @@ export type Database = {
           required_reams: number
           unit_price: number
         }
+        ComputedFields: never
         Insert: {
           class_id: string
           created_at?: string
@@ -367,6 +375,7 @@ export type Database = {
           paid_on: string
           student_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           class_id: string
@@ -432,6 +441,7 @@ export type Database = {
           school_name: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           bulletin_template?: Json | null
@@ -483,6 +493,7 @@ export type Database = {
           term: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           appreciation?: string | null
           class_id: string
@@ -544,6 +555,7 @@ export type Database = {
           subject_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           class_id: string
           id?: string
@@ -605,6 +617,7 @@ export type Database = {
           parent_name: string | null
           parent_phone: string | null
         }
+        ComputedFields: never
         Insert: {
           birth_date?: string | null
           birth_place?: string | null
@@ -652,6 +665,7 @@ export type Database = {
           name: string
           owner_id: string
         }
+        ComputedFields: never
         Insert: {
           class_id: string
           coefficient?: number
@@ -692,6 +706,7 @@ export type Database = {
           subject_id: string | null
           teacher: string | null
         }
+        ComputedFields: never
         Insert: {
           class_id: string
           created_at?: string
