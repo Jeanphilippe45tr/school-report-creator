@@ -34,19 +34,19 @@ export function generateSequenceBulletins(opts: {
     if (idx > 0) doc.addPage();
     let y = drawSchoolHeader(doc, opts.profile, periodLabel, opts.schoolYear, P);
 
-    // Student box
+    // Student box: le nom doit être immédiatement visible.
     doc.setTextColor(20); doc.setDrawColor(150);
-    doc.rect(M, y, W - M * 2, 18);
-    doc.setFontSize(8.5);
+    doc.rect(M, y, W - M * 2, 22);
     const s = r.student;
+    doc.setFont("helvetica", "bold"); doc.setFontSize(14); doc.setTextColor(...P);
+    doc.text(`${s.last_name.toUpperCase()} ${s.first_name}`, M + 3, y + 7, { maxWidth: W - M * 2 - 6 });
+    doc.setFontSize(8.5); doc.setTextColor(20);
     const kv = (k: string, v: string, x: number, yy: number) => { doc.setFont("helvetica", "bold"); doc.text(k, x, yy); doc.text(v, x + doc.getTextWidth(k) + 1.5, yy); };
-    kv("Nom et prénoms / Name:", `${s.last_name.toUpperCase()} ${s.first_name}`, M + 3, y + 5);
-    kv("Classe / Class:", `${opts.klass.name}${opts.klass.level ? ` (${opts.klass.level})` : ""}`, W / 2 + 15, y + 5);
-    kv("Né(e) le / Born on:", `${s.birth_date ?? "—"}${s.birth_place ? ` à ${s.birth_place}` : ""}`, M + 3, y + 10);
-    kv("Effectif / Size:", String(size), W / 2 + 15, y + 10);
-    kv("Matricule:", s.matricule || "—", M + 3, y + 15);
-    kv("Sexe / Sex:", s.gender || "—", W / 2 + 15, y + 15);
-    y += 21;
+    kv("Né(e) le / Born on:", `${s.birth_date ?? "—"}${s.birth_place ? ` à ${s.birth_place}` : ""}`, M + 3, y + 14);
+    kv("Classe / Class:", `${opts.klass.name}${opts.klass.level ? ` (${opts.klass.level})` : ""}`, W / 2 + 15, y + 14);
+    kv("Matricule:", s.matricule || "—", M + 3, y + 19.5);
+    kv("Sexe / Sex:", `${s.gender || "—"}  ·  Effectif / Size: ${size}`, W / 2 + 15, y + 19.5);
+    y += 25;
 
     const head = annual
       ? ["Matières / Subjects", "Coef", "Trim. 1", "Trim. 2", "Trim. 3", "Moy. /20", "Total", "Rang", "Appréciation"]
@@ -86,8 +86,12 @@ export function generateSequenceBulletins(opts: {
       line("Moy. Trim. 1 / 2 / 3:", r.termAverages.map(f).join(" / "), M); ly += 5;
     }
     doc.setTextColor(P[0], P[1], P[2]);
-    line(annual ? "MOYENNE ANNUELLE:" : "MOYENNE TRIMESTRIELLE:", `${f(r.average)} / 20`, M, true); ly += 5;
-    doc.setTextColor(20);
+    doc.setFont("helvetica", "bold"); doc.setFontSize(8.5);
+    doc.text(annual ? "MOYENNE ANNUELLE:" : "MOYENNE TRIMESTRIELLE:", M + 3, ly);
+    doc.setFontSize(16);
+    doc.text(`${f(r.average)} / 20`, M + boxW - 3, ly + 1, { align: "right" });
+    ly += 7;
+    doc.setTextColor(20); doc.setFontSize(8.5);
     line("Rang / Rank:", r.rank ? `${r.rank}e / ${size}` : "—", M); ly += 5;
     line("Appréciation:", acquisitionCode(r.average, opts.klass.section ?? "francophone"), M); ly += 5;
     if (annual) line("Décision:", r.average == null ? "—" : r.average >= 10 ? "Admis(e) en classe supérieure" : "Redouble", M);

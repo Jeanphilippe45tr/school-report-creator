@@ -216,7 +216,7 @@ function NotesEntry() {
             <Button onClick={() => { void downloadReports(); }} disabled={!profile || !reports.stats.ranked || saveStatus !== "saved"}><FileDown className="size-4" />Télécharger les bulletins</Button>
           </div>
         </div>
-        <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="bg-muted/50 text-left"><tr><th className="p-3">Élève</th><th className="p-3">Moyenne /20</th><th className="p-3">Rang</th><th className="p-3">Appréciation</th></tr></thead><tbody className="divide-y divide-border">{reports.results.map((r) => <tr key={r.student.id}><td className="p-3">{r.student.last_name.toUpperCase()} {r.student.first_name}</td><td className="p-3 font-semibold text-primary">{r.average ?? "—"}</td><td className="p-3">{r.rank ?? "—"}</td><td className="p-3">{acquisitionCode(r.average, klass?.section)}</td></tr>)}</tbody></table></div>
+        <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="bg-muted/50 text-left"><tr><th className="p-3">Élève</th><th className="p-3">Moyenne /20</th><th className="p-3">Rang</th><th className="p-3">Appréciation</th></tr></thead><tbody className="divide-y divide-border">{reports.results.map((r) => <tr key={r.student.id}><td className="p-3 text-base font-bold text-primary">{r.student.last_name.toUpperCase()} {r.student.first_name}</td><td className="p-3 text-lg font-bold text-primary">{r.average ?? "—"}</td><td className="p-3">{r.rank ?? "—"}</td><td className="p-3">{acquisitionCode(r.average, klass?.section)}</td></tr>)}</tbody></table></div>
       </section>}
     </AppShell>
   );

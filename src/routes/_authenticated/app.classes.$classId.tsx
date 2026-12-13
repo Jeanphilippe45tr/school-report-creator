@@ -14,7 +14,7 @@ import { RecordEditor } from "@/components/record-editor";
 import { classFields, studentFields, subjectFields } from "@/lib/school-fields";
 import { studentAge, ageOrdered } from "@/lib/school-presentation";
 import { toast } from "sonner";
-import { DEFAULT_SUBJECTS, groupSubjects, normalizeSubjectName } from "@/lib/subject-groups";
+import { DEFAULT_SUBJECTS, groupSubjects, inferSubjectGroup, normalizeSubjectName } from "@/lib/subject-groups";
 
 export const Route = createFileRoute("/_authenticated/app/classes/$classId")({
   head: () => ({ meta: [{"title": "Détail de classe — CampusManager"}, {"name": "description", "content": "Informations des élèves, liste par âge, matières et section de la classe."}, {"property": "og:title", "content": "Détail de classe — CampusManager"}, {"property": "og:description", "content": "Informations des élèves, liste par âge, matières et section de la classe."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary_large_image"}] }),
@@ -76,9 +76,18 @@ function ClassDetail() {
 
   const addSubject = useMutation({
     mutationFn: async (input: any) => {
+      if (!klass) throw new Error("Classe introuvable.");
       const user = (await supabase.auth.getUser()).data.user;
       if (!user) throw new Error("Veuillez vous reconnecter.");
-      const { error } = await supabase.from("subjects").insert({ ...input, class_id: classId, owner_id: user.id });
+      const name = String(input.name).trim();
+      const section = klass.section === "anglophone" ? "anglophone" : "francophone";
+      const { error } = await supabase.from("subjects").insert({
+        name,
+        coefficient: Number(input.coefficient || 1),
+        subject_group: inferSubjectGroup(name, section),
+        class_id: classId,
+        owner_id: user.id,
+      });
       if (error) throw error;
     },
     onSuccess: () => { toast.success("Matière ajoutée"); qc.invalidateQueries({ queryKey: ["subjects", classId] }); setSubjectOpen(false); },
@@ -238,12 +247,11 @@ function ClassDetail() {
                     addSubject.mutate({
                       name: String(f.get("name") || "").trim(),
                       coefficient: Number(f.get("coefficient") || 1),
-                      subject_group: String(f.get("subject_group") || "general"),
                     });
                   }}>
-                    <div><Label>Nom de la matière</Label><Input name="name" required placeholder="Mathématiques" /></div>
+                    <div><Label>Nom de la matière</Label><Input name="name" required placeholder={klass?.section === "anglophone" ? "Mathematics" : "Mathématiques"} /></div>
+                    <p className="text-sm text-muted-foreground">Son groupe sera détecté automatiquement selon la section {klass?.section === "anglophone" ? "anglophone" : "francophone"}. Toute matière hors des groupes 1 et 3 ira dans le groupe 2.</p>
                     <div><Label>Coefficient</Label><Input name="coefficient" type="number" step="0.5" min="0.5" defaultValue="1" required /></div>
-                    <div><Label>Groupe</Label><Select name="subject_group" defaultValue="scientific"><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="scientific">Groupe 1 · Matières scientifiques</SelectItem><SelectItem value="literary">Groupe 2 · Matières littéraires</SelectItem><SelectItem value="general">Groupe 3 · Formation générale</SelectItem></SelectContent></Select></div>
                   </form>
                   <DialogFooter><Button form="new-subj-form" type="submit" disabled={addSubject.isPending}>Ajouter</Button></DialogFooter>
                 </DialogContent>

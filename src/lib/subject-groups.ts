@@ -28,7 +28,7 @@ export const DEFAULT_SUBJECTS: Record<SchoolSection, { name: string; group: Subj
     { name: "Literature", group: "literary" }, { name: "Geography", group: "literary" },
     { name: "History", group: "literary" }, { name: "Citizenship", group: "literary" },
     { name: "Commerce", group: "literary" }, { name: "Economics", group: "literary" },
-    { name: "Home Economics", group: "general" }, { name: "Sport", group: "general" },
+    { name: "Home Economics", group: "literary" }, { name: "Sport", group: "general" },
     { name: "Manual Labour", group: "general" }, { name: "Conduct", group: "general" },
   ],
 };
@@ -42,7 +42,7 @@ const ALIASES: Record<SchoolSection, Partial<Record<SubjectGroup, string[]>>> = 
   anglophone: {
     scientific: ["mathematics"],
     literary: ["computer", "citizenship education"],
-    general: ["physical education", "manual work"],
+    general: ["physical education", "manual work", "manual labor"],
   },
 };
 
@@ -57,13 +57,13 @@ export function inferSubjectGroup(name: string, section: SchoolSection = "franco
     const aliases = (ALIASES[section][group.value] ?? []).map(normalizeSubjectName);
     if ([...names, ...aliases].includes(normalized)) return group.value;
   }
-  return "general";
+  // Toute matière hors des groupes 1 et 3 appartient au groupe 2.
+  return "literary";
 }
 
 export function getSubjectGroup(subject: SubjectWithGroup, section: SchoolSection = "francophone"): SubjectGroup {
-  return SUBJECT_GROUPS.some((g) => g.value === subject.subject_group)
-    ? subject.subject_group as SubjectGroup
-    : inferSubjectGroup(subject.name, section);
+  // Le nom et la section priment toujours sur une ancienne valeur enregistrée.
+  return inferSubjectGroup(subject.name, section);
 }
 
 export function subjectGroupLabel(group: SubjectGroup, section: SchoolSection = "francophone") {

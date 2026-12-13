@@ -22,6 +22,13 @@
       "when": 1797105926333,
       "tag": "0002_add_subject_groups",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797152570550,
+      "tag": "0003_automate_subject_groups_by_section",
+      "breakpoints": true
     }
   ]
 }

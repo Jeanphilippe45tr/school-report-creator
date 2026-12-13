@@ -44,8 +44,10 @@ export function generateBulletinPdf(opts: {
   doc.setFont("helvetica", "bold");
   doc.text("ÉLÈVE", M + 4, y + 6);
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
-  doc.text(`${opts.student.last_name.toUpperCase()} ${opts.student.first_name}`, M + 4, y + 13);
+  doc.setFontSize(15);
+  doc.setTextColor(P[0], P[1], P[2]);
+  doc.text(`${opts.student.last_name.toUpperCase()} ${opts.student.first_name}`, M + 4, y + 13, { maxWidth: pageWidth / 2 - 24 });
+  doc.setTextColor(20);
   doc.setFontSize(9);
   const meta = [
     opts.student.matricule ? `Matricule: ${opts.student.matricule}` : null,
@@ -117,7 +119,7 @@ export function generateBulletinPdf(opts: {
   doc.setFontSize(9);
   doc.setFont("helvetica", "bold");
   doc.text("MOYENNE GÉNÉRALE", M + 4, cursorY + 7);
-  doc.setFontSize(18);
+  doc.setFontSize(20);
   doc.setTextColor(P[0], P[1], P[2]);
   doc.text(`${opts.reportCard.general_average != null ? opts.reportCard.general_average.toFixed(2) : "—"} / 20`, M + 4, cursorY + 16);
   doc.setTextColor(20);
