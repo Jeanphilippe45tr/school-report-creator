@@ -72,7 +72,7 @@ export function generateSequenceBulletins(opts: {
       startY: y, head: [head], body, foot, theme: "grid",
       headStyles: { fillColor: P, textColor: 255, fontStyle: "bold", fontSize: 8, halign: "center" },
       footStyles: { fillColor: A, textColor: 20, fontStyle: "bold", fontSize: 8.5 },
-      bodyStyles: { fontSize: 8, cellPadding: 1.4 }, margin: { left: M, right: M }, columnStyles: centerCols,
+      bodyStyles: { fontSize: 8, cellPadding: 1.1 }, margin: { left: M, right: M }, columnStyles: centerCols,
     });
     y = (doc as any).lastAutoTable.finalY + 4;
 

@@ -12,6 +12,6 @@
 - [x] Mettre les informations élève et la moyenne trimestrielle en gras sur les bulletins.
 - [x] Vérifier le logo et le bulletin annuel à trois trimestres.
 - [x] Tester les groupes, les calculs annuels et le téléchargement PDF.
-- [ ] Automatiser le groupe des matières selon leur nom et la section, y compris pour les données existantes.
-- [ ] Agrandir et colorer le nom de l’élève et la moyenne sur les bulletins.
-- [ ] Tester les trois groupes dans les deux sections et le PDF mis en évidence.
+- [x] Automatiser le groupe des matières selon leur nom et la section, y compris pour les données existantes.
+- [x] Agrandir et colorer le nom de l’élève et la moyenne sur les bulletins.
+- [x] Tester les trois groupes dans les deux sections et le PDF mis en évidence.

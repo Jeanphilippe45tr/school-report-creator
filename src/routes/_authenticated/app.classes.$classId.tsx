@@ -234,7 +234,7 @@ function ClassDetail() {
 
         <TabsContent value="subjects">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <p className="text-sm text-muted-foreground">Les matières sont présentées dans le même ordre sur les bulletins.</p>
+            <p className="text-sm text-muted-foreground">Le groupe est détecté automatiquement selon le nom de la matière et la section de la classe.</p>
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" onClick={() => addDefaultSubjects.mutate()} disabled={!klass || addDefaultSubjects.isPending}><ListPlus className="h-4 w-4 mr-1.5" />Ajouter les matières de la section</Button>
               <Dialog open={subjectOpen} onOpenChange={setSubjectOpen}>
