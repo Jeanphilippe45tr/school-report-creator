@@ -29,6 +29,13 @@
       "when": 1797152570550,
       "tag": "0003_automate_subject_groups_by_section",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797230715314,
+      "tag": "0004_subject_groups_prefix_matching",
+      "breakpoints": true
     }
   ]
 }

@@ -86,7 +86,7 @@ function ClassesPage() {
             >
               <div><Label>Nom de la classe</Label><Input name="name" required placeholder="6ème A" /></div>
               <div><Label>Niveau</Label><Input name="level" placeholder="Collège · 6ème" /></div>
-              <div><Label htmlFor="new-section">Section</Label><select id="new-section" name="section" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="francophone">Francophone</option><option value="anglophone">Anglophone</option></select></div>
+              <div><Label htmlFor="new-section">Section</Label><select id="new-section" name="section" required defaultValue="" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="" disabled>Choisir la section…</option><option value="francophone">Francophone</option><option value="anglophone">Anglophone</option></select></div>
               <div><Label>Année scolaire</Label><Input name="school_year" required placeholder="2025-2026" /></div>
             </form>
             <DialogFooter>

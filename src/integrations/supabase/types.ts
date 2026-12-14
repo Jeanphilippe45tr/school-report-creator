@@ -758,7 +758,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      subject_name_matches: {
+        Args: { keywords: string[]; normalized_name: string }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never

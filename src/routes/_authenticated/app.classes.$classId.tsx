@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { ArrowLeft, Plus, UserPlus, Trash2, GraduationCap, ListPlus } from "lucide-react";
+import { ArrowLeft, Plus, UserPlus, Trash2, GraduationCap } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,7 +14,7 @@ import { RecordEditor } from "@/components/record-editor";
 import { classFields, studentFields, subjectFields } from "@/lib/school-fields";
 import { studentAge, ageOrdered } from "@/lib/school-presentation";
 import { toast } from "sonner";
-import { DEFAULT_SUBJECTS, groupSubjects, inferSubjectGroup, normalizeSubjectName } from "@/lib/subject-groups";
+import { groupSubjects, inferSubjectGroup } from "@/lib/subject-groups";
 
 export const Route = createFileRoute("/_authenticated/app/classes/$classId")({
   head: () => ({ meta: [{"title": "Détail de classe — CampusManager"}, {"name": "description", "content": "Informations des élèves, liste par âge, matières et section de la classe."}, {"property": "og:title", "content": "Détail de classe — CampusManager"}, {"property": "og:description", "content": "Informations des élèves, liste par âge, matières et section de la classe."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary_large_image"}] }),
@@ -97,25 +97,6 @@ function ClassDetail() {
   const removeSubject = useMutation({
     mutationFn: async (id: string) => { const { error } = await supabase.from("subjects").delete().eq("id", id); if (error) throw error; },
     onSuccess: () => { toast.success("Matière supprimée"); refresh(); },
-    onError: (e: any) => toast.error(e.message),
-  });
-
-  const addDefaultSubjects = useMutation({
-    mutationFn: async () => {
-      if (!klass) throw new Error("Classe introuvable.");
-      const user = (await supabase.auth.getUser()).data.user;
-      if (!user) throw new Error("Veuillez vous reconnecter.");
-      const section = klass.section === "anglophone" ? "anglophone" : "francophone";
-      const existing = new Set((subjects ?? []).map((s) => normalizeSubjectName(s.name)));
-      const rows = DEFAULT_SUBJECTS[section].filter((s) => !existing.has(normalizeSubjectName(s.name)))
-        .map((s) => ({ name: s.name, subject_group: s.group, coefficient: 1, class_id: classId, owner_id: user.id }));
-      if (rows.length) {
-        const { error } = await supabase.from("subjects").insert(rows);
-        if (error) throw error;
-      }
-      return rows.length;
-    },
-    onSuccess: (count) => { toast.success(count ? `${count} matière(s) ajoutée(s)` : "Toutes les matières de la section sont déjà présentes"); qc.invalidateQueries({ queryKey: ["subjects", classId] }); },
     onError: (e: any) => toast.error(e.message),
   });
 
@@ -234,9 +215,8 @@ function ClassDetail() {
 
         <TabsContent value="subjects">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <p className="text-sm text-muted-foreground">Le groupe est détecté automatiquement selon le nom de la matière et la section de la classe.</p>
+            <p className="text-sm text-muted-foreground">Les matières de la classe sont seulement classées en 3 groupes selon la section de la classe ; aucune matière n’est ajoutée automatiquement.</p>
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" onClick={() => addDefaultSubjects.mutate()} disabled={!klass || addDefaultSubjects.isPending}><ListPlus className="h-4 w-4 mr-1.5" />Ajouter les matières de la section</Button>
               <Dialog open={subjectOpen} onOpenChange={setSubjectOpen}>
                 <DialogTrigger asChild><Button><Plus className="h-4 w-4 mr-1.5" />Ajouter une matière</Button></DialogTrigger>
                 <DialogContent>
@@ -280,7 +260,7 @@ function ClassDetail() {
               ))}
             </div>
           ) : (
-            <div className="rounded-xl border border-dashed p-10 text-center text-muted-foreground">Ajoutez les matières enseignées dans cette classe, seules ou avec la liste complète de la section.</div>
+            <div className="rounded-xl border border-dashed p-10 text-center text-muted-foreground">Ajoutez les matières enseignées dans cette classe ; elles seront classées automatiquement en 3 groupes.</div>
           )}
         </TabsContent>
       </Tabs>

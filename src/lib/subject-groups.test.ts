@@ -1,27 +1,29 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_SUBJECTS, getSubjectGroup, groupSubjects, inferSubjectGroup } from "./subject-groups";
+import { getSubjectGroup, groupSubjects, inferSubjectGroup } from "./subject-groups";
 
-test("les listes francophones respectent les trois groupes demandés", () => {
-  const groups = groupSubjects(DEFAULT_SUBJECTS.francophone, "francophone");
-  assert.deepEqual(groups.map((g) => g.subjects.length), [4, 10, 4]);
-  assert.deepEqual(groups[0]?.subjects.map((s) => s.name), ["Mathématiques", "Sciences", "SVT", "PCT"]);
-  assert.deepEqual(groups[2]?.subjects.map((s) => s.name), ["Conduite", "TM", "Sport", "Informatique"]);
+const names = (list: string[]) => list.map((name) => ({ name }));
+
+test("une classe francophone garde exactement ses matières, réparties en 3 groupes", () => {
+  const subjects = names(["Dictée", "Étude de texte", "Mathématiques", "Anglais", "SVT/EEHB", "Informatique", "PCT", "Histoire", "ECM", "Conduite", "EPS", "TM", "Sciences"]);
+  const groups = groupSubjects(subjects, "francophone");
+  assert.equal(groups.reduce((n, g) => n + g.subjects.length, 0), subjects.length);
+  assert.deepEqual(groups[0]?.subjects.map((s) => s.name), ["Mathématiques", "SVT/EEHB", "PCT", "Sciences"]);
+  assert.deepEqual(groups[1]?.subjects.map((s) => s.name), ["Dictée", "Étude de texte", "Anglais", "Histoire", "ECM"]);
+  assert.deepEqual(groups[2]?.subjects.map((s) => s.name), ["Informatique", "Conduite", "EPS", "TM"]);
 });
 
-test("les listes anglophones respectent les trois groupes demandés", () => {
-  const groups = groupSubjects(DEFAULT_SUBJECTS.anglophone, "anglophone");
-  assert.deepEqual(groups.map((g) => g.subjects.length), [3, 11, 3]);
-  assert.deepEqual(groups[0]?.subjects.map((s) => s.name), ["Maths", "English", "French"]);
-  assert.deepEqual(groups[2]?.subjects.map((s) => s.name), ["Sport", "Manual Labour", "Conduct"]);
-  assert.ok(groups[1]?.subjects.some((s) => s.name === "Home Economics"));
+test("une classe anglophone garde exactement ses matières, réparties en 3 groupes", () => {
+  const subjects = names(["Mathematics", "English language", "French", "History", "Biology", "Computer science", "Home economics", "Sport", "Manual labour", "Conduct"]);
+  const groups = groupSubjects(subjects, "anglophone");
+  assert.equal(groups.reduce((n, g) => n + g.subjects.length, 0), subjects.length);
+  assert.deepEqual(groups[0]?.subjects.map((s) => s.name), ["Mathematics", "English language", "French"]);
+  assert.deepEqual(groups[1]?.subjects.map((s) => s.name), ["History", "Biology", "Computer science", "Home economics"]);
+  assert.deepEqual(groups[2]?.subjects.map((s) => s.name), ["Sport", "Manual labour", "Conduct"]);
 });
 
-test("le classement automatique ignore les accents et les anciennes valeurs", () => {
+test("le classement ignore les accents et les anciennes valeurs", () => {
   assert.equal(inferSubjectGroup("  Expression Écrite ", "francophone"), "literary");
-  assert.equal(inferSubjectGroup("Computer Science", "anglophone"), "literary");
-  assert.equal(inferSubjectGroup("EPS", "francophone"), "general");
-  assert.equal(inferSubjectGroup("Mathematics", "anglophone"), "scientific");
   assert.equal(getSubjectGroup({ name: "Sport", subject_group: "literary" }), "general");
   assert.equal(inferSubjectGroup("Matière personnalisée"), "literary");
 });
@@ -31,5 +33,5 @@ test("les règles francophones et anglophones ne se mélangent pas", () => {
   assert.equal(inferSubjectGroup("French", "anglophone"), "scientific");
   assert.equal(inferSubjectGroup("Informatique", "francophone"), "general");
   assert.equal(inferSubjectGroup("Informatique", "anglophone"), "literary");
-  assert.equal(inferSubjectGroup("Home Economics", "anglophone"), "literary");
+  assert.equal(inferSubjectGroup("Sciences", "anglophone"), "literary");
 });
